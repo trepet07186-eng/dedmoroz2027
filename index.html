@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Новогодний радар Деда Мороза — Россия 2027</title>
+    <title>Новогодний радар Деда Мороза — Россия 2027</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <meta name="theme-color" content="#0b1936" />
   <link href="maplibre-gl.css" rel="stylesheet" />
   <script src="maplibre-gl.js"></script>
   <style>
@@ -172,7 +176,10 @@
         <div class="brand-sub" id="zoom-hint">Приблизьте карту-схему России</div>
       </div>
       <div class="tz-dock">
-        <button class="btn" id="toggle-tz-btn" style="padding:5px 10px;font-size:11.5px;box-shadow:0 4px 12px rgba(0,10,30,0.6);">🕒 Часовые пояса</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" id="toggle-tz-btn" style="padding:5px 10px;font-size:11.5px;box-shadow:0 4px 12px rgba(0,10,30,0.6);">🕒 Часовые пояса</button>
+          <button class="btn active" id="install-app-btn" style="display:none;padding:5px 10px;font-size:11.5px;box-shadow:0 4px 12px rgba(0,10,30,0.6);">📲 Установить</button>
+        </div>
         <div class="glass-card tz-panel" id="tz-panel">
           <div class="tz-header">🕒 Часовые пояса России</div>
           <div id="tz-list"></div>
@@ -1166,9 +1173,29 @@
         map.setLayoutProperty('dynamic-trees-layer', 'icon-image', new Array('concat', new Array('get', 'state'), '-', String(blinkPhase)));
       }
     }, 700);
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('install-app-btn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installBtn) installBtn.style.display = 'inline-block';
+    });
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        installBtn.style.display = 'none';
+      });
+    }
   </script>
 </body>
 </html>
+
 
 
 
