@@ -91,11 +91,11 @@
     .tz-timer { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent-gold); text-align: right; }
     .tz-row.ny-done .tz-timer { color: #69f0ae; font-size: 10.5px; }
     .ice-weather-badge {
-      display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 9px;
-      background: linear-gradient(180deg, rgba(220,248,255,0.34), rgba(40,120,190,0.32));
-      border: 1px solid rgba(200,245,255,0.75); box-shadow: 0 2px 8px rgba(0,15,40,0.65);
-      font-weight: 800; font-size: 11px; color: #fff; text-shadow: 0 0 6px #0288d1, 0 1px 2px #03152e;
-      white-space: nowrap; pointer-events: none; transform: translateY(-24px);
+      display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 7px;
+      background: linear-gradient(180deg, rgba(220,248,255,0.36), rgba(35,110,180,0.34));
+      border: 1px solid rgba(200,245,255,0.75); box-shadow: 0 2px 6px rgba(0,15,40,0.65);
+      font-weight: 800; font-size: 10px; color: #fff; text-shadow: 0 0 5px #0288d1, 0 1px 2px #03152e;
+      white-space: nowrap; pointer-events: none; transform: translateY(-30px);
     }
     .test-dock { position: absolute; bottom: 12px; right: 12px; z-index: 10; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
     .test-panel { display: none; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; max-width: 90vw; }
@@ -107,7 +107,7 @@
     }
     .btn:hover { background: rgba(45,95,175,0.95); border-color: #fff; }
     .btn.active { background: linear-gradient(135deg, #00acc1, #0277bd); border-color: #fff; color: #fff; }
-    .santa-marker {
+    .santa-marker { z-index: 8 !important;
       position: relative; width: 116px; height: 84px; display: flex; align-items: center; justify-content: center; cursor: pointer;
       filter: drop-shadow(0 4px 12px rgba(0,10,30,0.9)) drop-shadow(0 0 10px rgba(128,222,234,0.8));
       transition: transform 0.25s ease;
@@ -167,6 +167,7 @@
 </head>
 <body>
   <div id="map"></div>
+  <canvas id="terminator-canvas" style="position:absolute;inset:0;pointer-events:none;z-index:2;"></canvas>
   <canvas id="snow-canvas"></canvas>
 
   <div class="top-bar">
@@ -178,6 +179,9 @@
       <div class="tz-dock">
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn" id="toggle-tz-btn" style="padding:5px 10px;font-size:11.5px;box-shadow:0 4px 12px rgba(0,10,30,0.6);">🕒 Часовые пояса</button>
+          <button class="btn" id="fly-overview-btn" style="padding:5px 10px;font-size:11.5px;box-shadow:0 4px 12px rgba(0,10,30,0.6);">🗺 Вся Россия</button>
+          <button class="btn" id="fly-santa-btn" style="padding:5px 10px;font-size:11.5px;box-shadow:0 4px 12px rgba(0,10,30,0.6);">🎯 К Деду Морозу</button>
+          <button class="btn" id="toggle-weather-btn" style="padding:5px 10px;font-size:11.5px;box-shadow:0 4px 12px rgba(0,10,30,0.6);">🌡️ Погода</button>
           <button class="btn active" id="install-app-btn" style="display:none;padding:5px 10px;font-size:11.5px;box-shadow:0 4px 12px rgba(0,10,30,0.6);">📲 Установить</button>
         </div>
         <div class="glass-card tz-panel" id="tz-panel">
@@ -524,6 +528,12 @@
       simMultiplier = multiplier;
     }
 
+    document.getElementById('toggle-weather-btn').addEventListener('click', () => {
+      isWeatherEnabled = !isWeatherEnabled;
+      document.getElementById('toggle-weather-btn').classList.toggle('active', isWeatherEnabled);
+      syncWeatherBadges();
+    });
+
     document.getElementById('toggle-tz-btn').addEventListener('click', () => {
       document.getElementById('tz-panel').classList.toggle('open');
       document.getElementById('toggle-tz-btn').classList.toggle('active');
@@ -630,6 +640,10 @@
     });
 
     function getMidnightLongitude(nowMs) {
+      if (nowMs - lastTerminatorUpdate > 5000) {
+        lastTerminatorUpdate = nowMs;
+        renderSmoothTerminator(nowMs);
+      }
       const st = getHolidayCycleState(nowMs);
       return 180 - ((nowMs - st.event.waveStartUtc) / 3600000) * 15;
     }
@@ -640,6 +654,10 @@
     }
 
     function formatTimezoneTimer(tz, nowMs) {
+      if (nowMs - lastTerminatorUpdate > 5000) {
+        lastTerminatorUpdate = nowMs;
+        renderSmoothTerminator(nowMs);
+      }
       const st = getHolidayCycleState(nowMs);
       const activeEv = (st.prevEvent && st.phase !== 'wave') ? st.prevEvent : st.event;
       const targetMs = activeEv.midnightUtc0 - tz * 3600000;
@@ -668,6 +686,10 @@
     }
 
     function getWaveTimerForLng(lng, nowMs) {
+      if (nowMs - lastTerminatorUpdate > 5000) {
+        lastTerminatorUpdate = nowMs;
+        renderSmoothTerminator(nowMs);
+      }
       const st = getHolidayCycleState(nowMs);
       const activeEv = (st.prevEvent && st.phase !== 'wave') ? st.prevEvent : st.event;
       const targetMs = activeEv.waveStartUtc + ((180 - lng) / 15) * 3600000;
@@ -715,6 +737,10 @@
     }
 
     function updateTimezonePanel(nowMs) {
+      if (nowMs - lastTerminatorUpdate > 5000) {
+        lastTerminatorUpdate = nowMs;
+        renderSmoothTerminator(nowMs);
+      }
       const st = getHolidayCycleState(nowMs);
       const activeEv = (st.prevEvent && st.phase !== 'wave') ? st.prevEvent : st.event;
       const hdr = document.querySelector('.tz-header');
@@ -771,14 +797,14 @@
 
     function initSantaMarker() {
       const el = document.createElement('div');
-      el.className = 'santa-marker';
+      el.className = 'santa-marker'; el.style.zIndex = '8';
       el.id = 'santa-map-marker';
       el.innerHTML = '<div class="santa-magic-ring"></div><div class="santa-magic-ring"></div><div class="santa-marker-art" id="santa-marker-core"></div>';
       el.addEventListener('click', (e) => { e.stopPropagation(); openMagicMirror(); });
       santaMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(new Array(UST_LUGA.lng, UST_LUGA.lat)).addTo(map);
     }
 
-    function loadRussiaData() {
+        function loadRussiaData() {
       if (window.RU_BORDER_DATA) {
         const src = map.getSource('russia-land');
         if (src) src.setData(window.RU_BORDER_DATA);
@@ -791,41 +817,71 @@
           const lng = parseFloat(item.coords.lon);
           if (isNaN(lat) || isNaN(lng)) return;
           const pop = item.population || 0;
-          const minZoom = pop >= 1000000 ? 3.35 : (pop >= 500000 ? 3.8 : (pop >= 250000 ? 4.25 : (pop >= 100000 ? 4.75 : (pop >= 50000 ? 5.35 : (pop >= 25000 ? 5.95 : (pop >= 10000 ? 6.55 : 7.1))))));
           const approxTz = Math.min(12, Math.max(2, Math.round(lng / 15) + 1));
           allRussianPlaces.push({
-            name: item.name, lat: lat, lng: lng, minZoom: minZoom, tz: approxTz,
+            name: item.name, lat: lat, lng: lng, pop: pop, tz: approxTz, minZoom: 99,
             placeType: item.subject ? `Населённый пункт (${item.subject})` : 'Населённый пункт'
           });
         });
-        refreshTreesForCurrentView();
       }
+
+      const keySet = new Set(KEY_CITIES.map(c => c.name));
+      const baseGrid = new Set();
+      const sortedByPop = allRussianPlaces.slice().sort((a, b) => (b.pop || 0) - (a.pop || 0));
+
+      sortedByPop.forEach(p => {
+        if (p.pop === undefined) p.pop = 500000;
+        const gx = Math.floor((p.lng - 19) / 10);
+        const gy = Math.floor((p.lat - 41) / 5);
+        const cellKey = `${gx}_${gy}`;
+
+        if (keySet.has(p.name) || p.name.indexOf('Великий Устюг') !== -1 || !baseGrid.has(cellKey)) {
+          p.minZoom = 0;
+          baseGrid.add(cellKey);
+        } else if (p.pop >= 400000) {
+          p.minZoom = 3.5;
+        } else if (p.pop >= 200000) {
+          p.minZoom = 4.1;
+        } else if (p.pop >= 100000) {
+          p.minZoom = 4.7;
+        } else if (p.pop >= 50000) {
+          p.minZoom = 5.3;
+        } else if (p.pop >= 25000) {
+          p.minZoom = 5.9;
+        } else if (p.pop >= 10000) {
+          p.minZoom = 6.5;
+        } else {
+          p.minZoom = 7.1;
+        }
+      });
+
+      refreshTreesForCurrentView();
     }
 
-        let treeLabelsContainer = null;
+    let currentVisiblePlaces = new Array();
+    let treeLabelsContainer = null;
+
     function syncTreeLabels() {
-      if (!map || !map.isStyleLoaded()) return;
+      if (!map) return;
       if (!treeLabelsContainer) {
         treeLabelsContainer = document.createElement('div');
         treeLabelsContainer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3;';
         map.getCanvasContainer().appendChild(treeLabelsContainer);
       }
-      const zoom = map.getZoom();
       const b = map.getBounds();
       const w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth();
       const occupied = new Array();
       const frag = document.createDocumentFragment();
 
-      // Сортируем по важности (minZoom меньше -> город крупнее), чтобы подписи не наезжали друг на друга
-      const visible = allRussianPlaces
-        .filter(p => zoom >= p.minZoom && p.lng >= w && p.lng <= e && p.lat >= s && p.lat <= n)
-        .sort((a, b) => a.minZoom - b.minZoom);
+      const visible = currentVisiblePlaces
+        .filter(p => p.lng >= w && p.lng <= e && p.lat >= s && p.lat <= n)
+        .sort((a, b) => (a.minZoom - b.minZoom) || ((b.pop || 0) - (a.pop || 0)));
 
       for (let i = 0; i < visible.length; i++) {
         const p = visible[i];
         const pt = map.project(new Array(p.lng, p.lat));
-        const halfW = p.name.length * 3.6 + 8;
-        const box = new Array(pt.x - halfW, pt.y + 12, pt.x + halfW, pt.y + 28);
+        const halfW = p.name.length * 3.0 + 4;
+        const box = new Array(pt.x - halfW, pt.y + 12, pt.x + halfW, pt.y + 27);
         let overlap = false;
         for (let j = 0; j < occupied.length; j++) {
           const o = occupied[j];
@@ -851,17 +907,111 @@
       treeLabelsContainer.innerHTML = '';
       treeLabelsContainer.appendChild(frag);
     }
+
+    function formatWeatherBadge(tempRaw, code, wind) {
+      const temp = Math.round(tempRaw);
+      let icon = '❄️', label = '';
+      if (temp > 0) {
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) { icon = '🌧️'; }
+        else if (code === 0 || code === 1) { icon = '☀️'; }
+        else { icon = '🌤️'; }
+      } else {
+        if (wind >= 35 || (code >= 71 && wind >= 25)) { icon = '🌬️❄️'; label = ' метель'; }
+        else if (code >= 71 && code <= 86) { icon = '🌨️'; }
+      }
+      return `${icon} ${temp > 0 ? '+' + temp : temp}°C${label}`;
+    }
+
+    const weatherCache = new Map();
+    const weatherMarkers = new Map();
+    let weatherFetchTimer = null;
+
+    let isWeatherEnabled = false;
+    function syncWeatherBadges() {
+      if (!map) return;
+      if (!isWeatherEnabled) {
+        weatherMarkers.forEach(m => m.remove());
+        weatherMarkers.clear();
+        return;
+      }
+      const b = map.getBounds();
+      const w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth();
+      const visibleInFrame = currentVisiblePlaces.filter(p => p.lng >= w && p.lng <= e && p.lat >= s && p.lat <= n);
+      const visibleNames = new Set(visibleInFrame.map(p => p.name));
+
+      weatherMarkers.forEach((marker, name) => {
+        if (!visibleNames.has(name)) {
+          marker.remove();
+          weatherMarkers.delete(name);
+        }
+      });
+
+      const missing = new Array();
+      const occupied = new Array();
+
+      visibleInFrame.sort((a, b) => (a.minZoom - b.minZoom) || ((b.pop || 0) - (a.pop || 0))).forEach(p => {
+        const pt = map.project(new Array(p.lng, p.lat));
+        const box = new Array(pt.x - 26, pt.y - 44, pt.x + 26, pt.y - 24);
+        let overlap = false;
+        for (let j = 0; j < occupied.length; j++) {
+          const o = occupied[j];
+          if (!(box[2] < o[0] || box[0] > o[2] || box[3] < o[1] || box[1] > o[3])) { overlap = true; break; }
+        }
+        if (overlap) {
+          if (weatherMarkers.has(p.name)) { weatherMarkers.get(p.name).remove(); weatherMarkers.delete(p.name); }
+          return;
+        }
+        occupied.push(box);
+
+        if (weatherCache.has(p.name)) {
+          if (!weatherMarkers.has(p.name)) {
+            const el = document.createElement('div');
+            el.className = 'ice-weather-badge';
+            el.textContent = weatherCache.get(p.name);
+            const m = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(new Array(p.lng, p.lat)).addTo(map);
+            weatherMarkers.set(p.name, m);
+          }
+        } else if (missing.length < 45) {
+          missing.push(p);
+        }
+      });
+
+      if (missing.length > 0) {
+        clearTimeout(weatherFetchTimer);
+        weatherFetchTimer = setTimeout(async () => {
+          try {
+            const lats = missing.map(c => c.lat).join(',');
+            const lngs = missing.map(c => c.lng).join(',');
+            const res = await fetch(`${WEATHER_API_BASE}?latitude=${lats}&longitude=${lngs}&current=temperature_2m,weather_code,wind_speed_10m`);
+            const data = await res.json();
+            (Array.isArray(data) ? data : new Array(data)).forEach((item, idx) => {
+              const city = missing[idx];
+              if (!city || !item.current) return;
+              const text = formatWeatherBadge(item.current.temperature_2m, item.current.weather_code, item.current.wind_speed_10m);
+              weatherCache.set(city.name, text);
+            });
+            syncWeatherBadges();
+          } catch (err) {}
+        }, 350);
+      }
+    }
+
     function refreshTreesForCurrentView() {
-      if (!map.isStyleLoaded()) return;
+      if (!map) return;
       const zoom = map.getZoom();
       const nowMs = getSimNow().getTime();
+      if (nowMs - lastTerminatorUpdate > 5000) {
+        lastTerminatorUpdate = nowMs;
+        renderSmoothTerminator(nowMs);
+      }
       const st = getHolidayCycleState(nowMs);
       const midnightLng = getMidnightLongitude(nowMs);
-      const hId = st.event.id; // 'ny' | 'christmas' | 'oldny'
+      const hId = st.event.id;
       const features = new Array();
 
-      allRussianPlaces.forEach(p => {
-        if (zoom < p.minZoom) return;
+      currentVisiblePlaces = allRussianPlaces.filter(p => zoom >= p.minZoom);
+
+      currentVisiblePlaces.forEach(p => {
         const arrived = (st.phase === 'wave') ? (p.lng >= midnightLng) : Boolean(st.prevEvent);
         features.push({
           type: 'Feature',
@@ -877,10 +1027,10 @@
 
       const src = map.getSource('dynamic-trees');
       if (src) src.setData({ type: 'FeatureCollection', features: features });
-      document.getElementById('zoom-hint').textContent = `Масштаб: ${zoom.toFixed(1)} • Ёлочек на карте России: ${features.length} (приближайте для увеличения)`;
+      document.getElementById('zoom-hint').textContent = `Масштаб: ${zoom.toFixed(1)} • Ёлочек по России: ${features.length}`;
       syncTreeLabels();
+      syncWeatherBadges();
     }
-
     let lastWaveCheck = 0;
 
     map.on('load', () => {
@@ -889,6 +1039,16 @@
         map.addImage(`tree-${hId}-wait-1`, createTreeImage(hId, false, 1));
         map.addImage(`tree-${hId}-ny-0`, createTreeImage(hId, true, 0));
         map.addImage(`tree-${hId}-ny-1`, createTreeImage(hId, true, 1));
+      });
+
+      map.addLayer({
+        id: 'day-night-layer',
+        type: 'fill',
+        source: 'day-night-source',
+        paint: {
+          'fill-color': new Array('get', 'color'),
+          'fill-antialias': false
+        }
       });
 
       map.addSource('ny-wave-source', { type: 'geojson', data: { type: 'FeatureCollection', features: new Array() } });
@@ -932,8 +1092,8 @@
       map.on('mouseenter', 'dynamic-trees-layer', () => map.getCanvas().style.cursor = 'pointer');
       map.on('mouseleave', 'dynamic-trees-layer', () => map.getCanvas().style.cursor = '');
       map.on('zoomend', refreshTreesForCurrentView);
-      map.on('moveend', () => { updateWaveAndSanta(); syncTreeLabels(); });
-      map.on('move', syncTreeLabels);
+      map.on('moveend', () => { syncTreeLabels(); syncWeatherBadges(); });
+      map.on('move', () => { syncTreeLabels(); syncWeatherBadges(); renderSmoothTerminator(getSimNow().getTime()); });
 
       initTimezonePanel();
       initSantaMarker();
@@ -974,6 +1134,75 @@
 
     
 
+        function renderSmoothTerminator(nowMs) {
+      const cvs = document.getElementById('terminator-canvas');
+      if (!cvs || !map) return;
+      if (cvs.width !== window.innerWidth || cvs.height !== window.innerHeight) {
+        cvs.width = window.innerWidth;
+        cvs.height = window.innerHeight;
+      }
+      const ctx = cvs.getContext('2d');
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+
+      // Рисуем в низком разрешении (шаг 24px) на вспомогательном канвасе и растягиваем с плавным сглаживанием
+      const step = 24;
+      const cols = Math.ceil(cvs.width / step) + 1;
+      const rows = Math.ceil(cvs.height / step) + 1;
+      const off = document.createElement('canvas');
+      off.width = cols; off.height = rows;
+      const oCtx = off.getContext('2d');
+      const img = oCtx.createImageData(cols, rows);
+      const data = img.data;
+
+      const d = new Date(nowMs);
+      const dayOfYear = (nowMs - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000 + 1;
+      const decl = (-23.44 * Math.PI / 180) * Math.cos((2 * Math.PI / 365.24) * (dayOfYear + 10));
+      const utcHours = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+      const subSolarLng = (12 - utcHours) * 15;
+      const sinDecl = Math.sin(decl), cosDecl = Math.cos(decl);
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const ll = map.unproject(new Array(c * step, r * step));
+          const ha = ((ll.lng - subSolarLng) * Math.PI) / 180;
+          const latRad = (ll.lat * Math.PI) / 180;
+          const altDeg = Math.asin(Math.max(-1, Math.min(1, Math.sin(latRad) * sinDecl + Math.cos(latRad) * cosDecl * Math.cos(ha)))) * 180 / Math.PI;
+
+          let R = 2, G = 6, B = 18, A = 135; // Ночь
+          if (altDeg >= 6) {
+            R = 179; G = 229; B = 252; A = 52; // Зимний день
+          } else if (altDeg >= 0) {
+            const t = altDeg / 6;
+            R = Math.round(255 + (179 - 255) * t);
+            G = Math.round(183 + (229 - 183) * t);
+            B = Math.round(77 + (252 - 77) * t);
+            A = Math.round(44 + (52 - 44) * t);
+          } else if (altDeg >= -6) {
+            const t = (altDeg + 6) / 6;
+            R = Math.round(115 + (255 - 115) * t);
+            G = Math.round(80 + (183 - 80) * t);
+            B = Math.round(185 + (77 - 185) * t);
+            A = Math.round(62 + (44 - 62) * t);
+          } else if (altDeg >= -14) {
+            const t = (altDeg + 14) / 8;
+            R = Math.round(2 + (115 - 2) * t);
+            G = Math.round(6 + (80 - 6) * t);
+            B = Math.round(18 + (185 - 18) * t);
+            A = Math.round(135 + (62 - 135) * t);
+          }
+
+          const idx = (r * cols + c) * 4;
+          data[idx] = R; data[idx + 1] = G; data[idx + 2] = B; data[idx + 3] = A;
+        }
+      }
+      oCtx.putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(off, 0, 0, cvs.width, cvs.height);
+    }
+
+    let lastTerminatorUpdate = 0;
+
     function updateWaveAndSanta() {
       const now = getSimNow();
       const nowMs = now.getTime();
@@ -981,6 +1210,10 @@
       const simClockEl = document.getElementById('sim-clock-display'); if (simClockEl) simClockEl.textContent = `МСК: ${mskDate.toISOString().replace('T', ' ').slice(0, 19)}`;
       updateTimezonePanel(nowMs);
 
+      if (nowMs - lastTerminatorUpdate > 5000) {
+        lastTerminatorUpdate = nowMs;
+        renderSmoothTerminator(nowMs);
+      }
       const st = getHolidayCycleState(nowMs);
       const midnightLng = getMidnightLongitude(nowMs);
       const waveFeatures = new Array();
@@ -1025,56 +1258,80 @@
         descEl.textContent = `Дед Мороз в синей шубе и Снегурочка отдыхают в резиденции в Великом Устюге и готовят тройку лошадей к волне ${st.event.genitive}.`;
         if (markerCore && markerCore.dataset.scene !== 'kids') { markerCore.innerHTML = getMapMarkerSVG('kids'); markerCore.dataset.scene = 'kids'; }
       } else {
-        const zoom = map.getZoom();
-        const bounds = map.getBounds();
-
-        // Берём ВСЕ видимые ёлочки в текущем масштабе и окне карты
-        let pool = allRussianPlaces.filter(p => {
+        // Единый для всех пользователей маршрут-змейка с востока на запад (не зависит от зума и не прыгает!)
+        const activePlaces = allRussianPlaces.filter(p => {
           if (p.name.indexOf('Великий Устюг') !== -1) return false;
-          if (zoom < p.minZoom) return false;
-          if (bounds && zoom >= 3.4) {
-            return p.lng >= bounds.getWest() && p.lng <= bounds.getEast() && p.lat >= bounds.getSouth() && p.lat <= bounds.getNorth();
-          }
-          return true;
+          const h = getLocalHour(nowMs, p.tz || 3);
+          return h >= 9 && h < 23;
         });
+        const baseList = activePlaces.length >= 2 ? activePlaces : allRussianPlaces.filter(p => p.name.indexOf('Великий Устюг') === -1);
 
-        if (pool.length < 2) {
-          pool = allRussianPlaces.filter(p => zoom >= p.minZoom && p.name.indexOf('Великий Устюг') === -1);
+        // Сортируем змейкой по полосам 4° долготы: нечётная полоса с севера на юг, чётная — с юга на север
+        if (!window.MASTER_SNAKE_ROUTE || window.MASTER_SNAKE_ROUTE.length < 10) {
+          window.MASTER_SNAKE_ROUTE = allRussianPlaces
+            .filter(p => p.name.indexOf('Великий Устюг') === -1)
+            .slice()
+            .sort((a, b) => {
+              const bandA = Math.floor((180 - a.lng) / 4);
+              const bandB = Math.floor((180 - b.lng) / 4);
+              if (bandA !== bandB) return bandA - bandB;
+              return (bandA % 2 === 0) ? (b.lat - a.lat) : (a.lat - b.lat);
+            });
         }
-        if (pool.length < 2) pool = KEY_CITIES;
+        const activeInRoute = window.MASTER_SNAKE_ROUTE.filter(p => {
+          const h = getLocalHour(nowMs, p.tz || 3);
+          return h >= 9 && h < 23;
+        });
+        const pool = activeInRoute.length >= 2 ? activeInRoute : window.MASTER_SNAKE_ROUTE;
 
-        // Сортируем видимые населённые пункты для плавного облёта по региону
-        pool = pool.slice().sort((a, b) => (b.lng - a.lng) || (b.lat - a.lat));
+        // 45 секунд на один населённый пункт: 12 сек перелёт + 33 сек долгая стоянка на празднике
+        const STEP_MS = 45000;
+        const FLY_RATIO = 12 / 45;
+        const totalSteps = Math.floor(nowMs / STEP_MS);
+        const phase = (nowMs % STEP_MS) / STEP_MS;
 
-        const stepMs = zoom >= 6.0 ? 4500 : (zoom >= 4.2 ? 6500 : 9000);
-        const cycle = (nowMs / stepMs) % pool.length;
-        const idxA = Math.floor(cycle), idxB = (idxA + 1) % pool.length, t = cycle - idxA;
+        const idxA = totalSteps % pool.length;
+        const idxB = (idxA + 1) % pool.length;
         const cA = pool[idxA], cB = pool[idxB];
-        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+        let moveT = 0;
+        let isStaying = false;
+        if (phase < FLY_RATIO) {
+          const rawT = phase / FLY_RATIO;
+          moveT = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+        } else {
+          moveT = 1;
+          isStaying = true;
+        }
 
         fromLng = cA.lng; fromLat = cA.lat;
-        santaLng = cA.lng + (cB.lng - cA.lng) * ease;
-        santaLat = cA.lat + (cB.lat - cA.lat) * ease;
+        santaLng = cA.lng + (cB.lng - cA.lng) * moveT;
+        santaLat = cA.lat + (cB.lat - cA.lat) * moveT;
 
-        const targetCity = ease < 0.5 ? cA : cB;
+        const targetCity = cB;
         const localH = getLocalHour(nowMs, targetCity.tz || 3);
         const pad = n => String(Math.floor(n)).padStart(2, '0');
         const timeStr = `${pad(localH)}:${pad((localH % 1) * 60)}`;
+        const statusPrefix = isStaying ? 'В гостях на празднике' : 'В пути на праздник';
 
         if (localH >= 9 && localH < 16) {
           currentMirrorScene = 'kids';
           titleEl.textContent = `Детский утренник: ${targetCity.name} (${timeStr})`;
-          descEl.textContent = `Добрый Дедушка Мороз в синей шубе и Снегурочка водят хоровод с детьми! Маршрут: ${cA.name} → ${cB.name}.`;
+          descEl.textContent = isStaying
+            ? `Добрый Дедушка Мороз в синей шубе и Снегурочка водят хоровод с детьми в г. ${targetCity.name}!`
+            : `Дед Мороз и Снегурочка летят на детский утренник: ${cA.name} → ${cB.name}.`;
           if (markerCore && markerCore.dataset.scene !== 'kids') { markerCore.innerHTML = getMapMarkerSVG('kids'); markerCore.dataset.scene = 'kids'; }
         } else if (localH >= 16 && localH < 23) {
           currentMirrorScene = 'party';
           titleEl.textContent = `Новогодний вечер: ${targetCity.name} (${timeStr})`;
-          descEl.textContent = `Тусовочный синий Дед Мороз и Снегурочка зажигают на праздничном вечере! Маршрут: ${cA.name} → ${cB.name}.`;
+          descEl.textContent = isStaying
+            ? `Тусовочный синий Дед Мороз и Снегурочка зажигают на дискотеке в г. ${targetCity.name}!`
+            : `Дед Мороз и Снегурочка спешат на вечерний праздник: ${cA.name} → ${cB.name}.`;
           if (markerCore && markerCore.dataset.scene !== 'party') { markerCore.innerHTML = getMapMarkerSVG('party'); markerCore.dataset.scene = 'party'; }
         } else {
           currentMirrorScene = 'sleigh';
-          titleEl.textContent = `Перелёт на русской тройке: ${cA.name} → ${cB.name}`;
-          descEl.textContent = `Дед Мороз в синей шубе и Снегурочка мчатся на санях с тройкой лошадей к утренним ёлкам.`;
+          titleEl.textContent = `${statusPrefix}: ${targetCity.name}`;
+          descEl.textContent = `Дед Мороз в синей шубе и Снегурочка мчатся на санях с русской тройкой лошадей: ${cA.name} → ${cB.name}.`;
           if (markerCore && markerCore.dataset.scene !== 'sleigh') { markerCore.innerHTML = getMapMarkerSVG('sleigh'); markerCore.dataset.scene = 'sleigh'; }
         }
       }
@@ -1101,27 +1358,7 @@
         refreshTreesForCurrentView();
       }
     }
-    async function loadRealWeather() {
-      try {
-        const lats = KEY_CITIES.map(c => c.lat).join(',');
-        const lngs = KEY_CITIES.map(c => c.lng).join(',');
-        const res = await fetch(`${WEATHER_API_BASE}?latitude=${lats}&longitude=${lngs}&current=temperature_2m,weather_code,wind_speed_10m`);
-        const data = await res.json();
-        (Array.isArray(data) ? data : new Array(data)).forEach((item, idx) => {
-          const city = KEY_CITIES[idx];
-          if (!city || !item.current) return;
-          const temp = Math.round(item.current.temperature_2m);
-          const code = item.current.weather_code, wind = item.current.wind_speed_10m;
-          let icon = '❄️', label = '';
-          if (wind >= 35 || (code >= 71 && wind >= 25)) { icon = '🌬️❄️'; label = ' метель'; }
-          else if (code >= 71 && code <= 86) { icon = '🌨️'; label = ' снег'; }
-          const el = document.createElement('div');
-          el.className = 'ice-weather-badge';
-          el.textContent = `${icon} ${temp > 0 ? '+' + temp : temp}°C${label}`;
-          new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(new Array(city.lng, city.lat)).addTo(map);
-        });
-      } catch (e) {}
-    }
+    function loadRealWeather() { syncWeatherBadges(); }
 
     const snowCanvas = document.getElementById('snow-canvas'), sCtx = snowCanvas.getContext('2d');
     const resizeSnow = () => { snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; };
@@ -1159,11 +1396,27 @@
     document.getElementById('close-mirror-btn').addEventListener('click', () => modal.classList.remove('open'));
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
 
+        let initialFocusDone = false;
+    function focusOnSanta(zoomLevel) {
+      if (!santaMarker) return;
+      const ll = santaMarker.getLngLat();
+      map.flyTo({ center: new Array(ll.lng, ll.lat), zoom: zoomLevel || (window.innerWidth < 720 ? 5.2 : 6.0), speed: 1.4 });
+    }
+
+    document.getElementById('fly-overview-btn').addEventListener('click', () => {
+      map.flyTo({ center: new Array(92, 61), zoom: window.innerWidth < 720 ? 2.1 : 3.1, speed: 1.4 });
+    });
+    document.getElementById('fly-santa-btn').addEventListener('click', () => focusOnSanta());
+
     window.addEventListener('load', () => {
       setTimeout(() => {
-        if (typeof refreshTreesForCurrentView === 'function') refreshTreesForCurrentView();
         if (typeof updateWaveAndSanta === 'function') updateWaveAndSanta();
-      }, 600);
+        if (typeof refreshTreesForCurrentView === 'function') refreshTreesForCurrentView();
+        if (!initialFocusDone) {
+          initialFocusDone = true;
+          focusOnSanta();
+        }
+      }, 650);
     });
 
     setInterval(updateWaveAndSanta, 60);
@@ -1195,6 +1448,17 @@
   </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
 
 
 
