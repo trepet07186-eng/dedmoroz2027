@@ -228,7 +228,7 @@
       { name: "Казань", lat: 55.79, lng: 49.12, tz: 3 },
       { name: "Йошкар-Ола", lat: 56.63, lng: 47.89, tz: 3 },
       { name: "Нижний Новгород", lat: 56.33, lng: 44.00, tz: 3 },
-      { name: "Великий Устюг", lat: 60.76, lng: 46.30, tz: 3 },
+      { name: "Великий Устюг (Резиденция)", lat: 60.76, lng: 46.30, tz: 3 },
       { name: "Москва", lat: 55.75, lng: 37.62, tz: 3 },
       { name: "Санкт-Петербург", lat: 59.93, lng: 30.31, tz: 3 },
       { name: "Мурманск", lat: 68.97, lng: 33.07, tz: 3 },
@@ -502,7 +502,7 @@
       document.getElementById('toggle-tz-btn').classList.toggle('active');
     });
 
-    const UST_LUGA = { name: "Зимняя резиденция: Усть-Луга", lat: 59.67, lng: 28.40, tz: 3 };
+    const UST_LUGA = { name: "Зимняя резиденция: Великий Устюг", lat: 60.76, lng: 46.30, tz: 3 };
 
     // Определяем текущий праздник из зимнего цикла (2026-2027 и последующие годы)
     function getHolidayCycleState(nowMs) {
@@ -742,7 +742,6 @@
     KEY_CITIES.forEach(c => {
       allRussianPlaces.push({ name: c.name, lat: c.lat, lng: c.lng, minZoom: 0, tz: c.tz, placeType: 'Город' });
     });
-    allRussianPlaces.push({ name: "Резиденция: Усть-Луга", lat: UST_LUGA.lat, lng: UST_LUGA.lng, minZoom: 0, placeType: 'Зимняя штаб-квартира' });
 
     function initSantaMarker() {
       const el = document.createElement('div');
@@ -996,8 +995,8 @@
         santaLat = UST_LUGA.lat;
         fromLng = UST_LUGA.lng;
         fromLat = UST_LUGA.lat;
-        titleEl.textContent = `Зимняя резиденция: Усть-Луга • Ждём ${st.event.name}`;
-        descEl.textContent = `Дед Мороз в синей шубе и Снегурочка отдыхают в резиденции в Усть-Луге и готовят тройку лошадей к волне ${st.event.genitive}.`;
+        titleEl.textContent = `Зимняя резиденция: Великий Устюг • Ждём ${st.event.name}`;
+        descEl.textContent = `Дед Мороз в синей шубе и Снегурочка отдыхают в резиденции в Великом Устюге и готовят тройку лошадей к волне ${st.event.genitive}.`;
         if (markerCore && markerCore.dataset.scene !== 'kids') { markerCore.innerHTML = getMapMarkerSVG('kids'); markerCore.dataset.scene = 'kids'; }
       } else {
         const zoom = map.getZoom();
@@ -1005,7 +1004,7 @@
 
         // Берём ВСЕ видимые ёлочки в текущем масштабе и окне карты
         let pool = allRussianPlaces.filter(p => {
-          if (p.name.indexOf('Усть-Луга') !== -1) return false;
+          if (p.name.indexOf('Великий Устюг') !== -1) return false;
           if (zoom < p.minZoom) return false;
           if (bounds && zoom >= 3.4) {
             return p.lng >= bounds.getWest() && p.lng <= bounds.getEast() && p.lat >= bounds.getSouth() && p.lat <= bounds.getNorth();
@@ -1014,7 +1013,7 @@
         });
 
         if (pool.length < 2) {
-          pool = allRussianPlaces.filter(p => zoom >= p.minZoom && p.name.indexOf('Усть-Луга') === -1);
+          pool = allRussianPlaces.filter(p => zoom >= p.minZoom && p.name.indexOf('Великий Устюг') === -1);
         }
         if (pool.length < 2) pool = KEY_CITIES;
 
@@ -1151,6 +1150,7 @@
   </script>
 </body>
 </html>
+
 
 
 
