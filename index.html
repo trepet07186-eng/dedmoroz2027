@@ -373,6 +373,42 @@
           <path d="M75.5,27 Q78,29.5 80.5,27" stroke="#e65100" stroke-width="1.2" fill="none" stroke-linecap="round"/>
           <path d="M70,20 L78,9 L86,20 Z" fill="#81d4fa" stroke="#ffffff" stroke-width="1"/>`;
       }
+      if (scene === 'night_prep') {
+        return `<svg viewBox="0 0 400 200" width="100%" height="100%">
+          <!-- Ночное звёздное небо и луна над Великим Устюгом -->
+          <circle cx="345" cy="36" r="16" fill="#fff9c4"/><circle cx="352" cy="32" r="14" fill="#0d2149"/>
+          <circle cx="50" cy="24" r="2" fill="#ffd54f"/><circle cx="115" cy="18" r="1.8" fill="#84ffff"/>
+          <circle cx="215" cy="22" r="2.2" fill="#fff"/><circle cx="275" cy="30" r="1.8" fill="#ffd54f"/>
+          <!-- Сугробы и ёлки -->
+          <ellipse cx="200" cy="192" rx="230" ry="28" fill="#e1f5fe"/>
+          <polygon points="348,82 324,132 372,132" fill="#1b5e20"/><polygon points="348,110 318,165 378,165" fill="#2e7d32"/>
+          <!-- Уютный терем / Почта Деда Мороза с тёплым светом в окнах -->
+          <polygon points="105,62 42,106 168,106" fill="#5d4037" stroke="#ffd54f" stroke-width="1.5"/>
+          <rect x="54" y="106" width="102" height="66" rx="4" fill="#6d4c41"/>
+          <rect x="68" y="120" width="26" height="28" rx="3" fill="#ffd54f"/><rect x="116" y="120" width="26" height="28" rx="3" fill="#ffd54f"/>
+          <line x1="81" y1="120" x2="81" y2="148" stroke="#5d4037" stroke-width="2"/><line x1="129" y1="120" x2="129" y2="148" stroke="#5d4037" stroke-width="2"/>
+          <!-- Горы подарков и стопки писем от детей -->
+          <rect x="172" y="148" width="22" height="20" rx="2" fill="#e53935"/><rect x="181" y="148" width="4" height="20" fill="#ffd54f"/>
+          <rect x="198" y="142" width="24" height="26" rx="2" fill="#1e88e5"/><rect x="208" y="142" width="4" height="26" fill="#ff4081"/>
+          <rect x="184" y="126" width="20" height="18" rx="2" fill="#43a047"/><rect x="192" y="126" width="4" height="18" fill="#ffd54f"/>
+          <!-- Стопка белых конвертов с сургучными печатями -->
+          <rect x="230" y="156" width="26" height="14" rx="2" fill="#ffffff" stroke="#90caf9"/><circle cx="243" cy="163" r="3" fill="#e53935"/>
+          <rect x="233" y="144" width="24" height="12" rx="2" fill="#f5f5f5" stroke="#90caf9"/><circle cx="245" cy="150" r="2.5" fill="#e53935"/>
+          <!-- Дед Мороз и Снегурочка разбирают письма и пакуют подарки -->
+          <g class="anim-float">
+            <path d="M266,172 L272,108 L302,108 L308,172 Z" fill="#1565c0" stroke="#90caf9" stroke-width="1.2"/>
+            <rect x="283" y="108" width="7" height="64" fill="#ffffff"/>
+            <circle cx="287" cy="92" r="12" fill="#ffccbc"/>
+            <path d="M275,96 Q287,128 299,96 Z" fill="#ffffff"/>
+            <path d="M274,84 L287,62 L300,84 Z" fill="#1565c0"/><rect x="272" y="81" width="30" height="5" rx="2.5" fill="#ffffff"/>
+          </g>
+          <g class="anim-float" style="animation-delay:0.4s;">
+            <path d="M312,172 L317,116 L341,116 L346,172 Z" fill="#29b6f6" stroke="#e1f5fe" stroke-width="1.2"/>
+            <circle cx="329" cy="102" r="10" fill="#ffe0b2"/>
+            <path d="M318,95 L329,79 L340,95 Z" fill="#81d4fa" stroke="#ffffff" stroke-width="1.2"/>
+          </g>
+        </svg>`;
+      }
       if (scene === 'party') {
         return `<polygon points="55,0 12,80 38,80" fill="rgba(255,64,129,0.28)"/><polygon points="55,0 72,80 98,80" fill="rgba(0,229,255,0.28)"/>
           <rect x="31" y="68" width="7" height="9" rx="3" fill="#40c4ff"/><rect x="42" y="68" width="7" height="9" rx="3" fill="#40c4ff"/>
@@ -454,6 +490,42 @@
             <path d="M166,180 L171,143 L185,143 L190,180 Z" fill="#ab47bc"/><circle cx="178" cy="134" r="8" fill="#ffe0b2"/><circle cx="178" cy="126" r="5" fill="#ff4081"/>
             <path d="M212,180 L217,143 L231,143 L236,180 Z" fill="#26a69a"/><circle cx="224" cy="134" r="8" fill="#ffccbc"/><path d="M216,130 L224,119 L232,130 Z" fill="#40c4ff"/>
             <path d="M266,175 L271,138 L285,138 L290,175 Z" fill="#ffa726"/><circle cx="278" cy="129" r="8" fill="#ffe0b2"/><circle cx="278" cy="121" r="5" fill="#69f0ae"/>
+          </g>
+        </svg>`;
+      }
+      if (scene === 'night_prep') {
+        return `<svg viewBox="0 0 400 200" width="100%" height="100%">
+          <!-- Ночное звёздное небо и луна над Великим Устюгом -->
+          <circle cx="345" cy="36" r="16" fill="#fff9c4"/><circle cx="352" cy="32" r="14" fill="#0d2149"/>
+          <circle cx="50" cy="24" r="2" fill="#ffd54f"/><circle cx="115" cy="18" r="1.8" fill="#84ffff"/>
+          <circle cx="215" cy="22" r="2.2" fill="#fff"/><circle cx="275" cy="30" r="1.8" fill="#ffd54f"/>
+          <!-- Сугробы и ёлки -->
+          <ellipse cx="200" cy="192" rx="230" ry="28" fill="#e1f5fe"/>
+          <polygon points="348,82 324,132 372,132" fill="#1b5e20"/><polygon points="348,110 318,165 378,165" fill="#2e7d32"/>
+          <!-- Уютный терем / Почта Деда Мороза с тёплым светом в окнах -->
+          <polygon points="105,62 42,106 168,106" fill="#5d4037" stroke="#ffd54f" stroke-width="1.5"/>
+          <rect x="54" y="106" width="102" height="66" rx="4" fill="#6d4c41"/>
+          <rect x="68" y="120" width="26" height="28" rx="3" fill="#ffd54f"/><rect x="116" y="120" width="26" height="28" rx="3" fill="#ffd54f"/>
+          <line x1="81" y1="120" x2="81" y2="148" stroke="#5d4037" stroke-width="2"/><line x1="129" y1="120" x2="129" y2="148" stroke="#5d4037" stroke-width="2"/>
+          <!-- Горы подарков и стопки писем от детей -->
+          <rect x="172" y="148" width="22" height="20" rx="2" fill="#e53935"/><rect x="181" y="148" width="4" height="20" fill="#ffd54f"/>
+          <rect x="198" y="142" width="24" height="26" rx="2" fill="#1e88e5"/><rect x="208" y="142" width="4" height="26" fill="#ff4081"/>
+          <rect x="184" y="126" width="20" height="18" rx="2" fill="#43a047"/><rect x="192" y="126" width="4" height="18" fill="#ffd54f"/>
+          <!-- Стопка белых конвертов с сургучными печатями -->
+          <rect x="230" y="156" width="26" height="14" rx="2" fill="#ffffff" stroke="#90caf9"/><circle cx="243" cy="163" r="3" fill="#e53935"/>
+          <rect x="233" y="144" width="24" height="12" rx="2" fill="#f5f5f5" stroke="#90caf9"/><circle cx="245" cy="150" r="2.5" fill="#e53935"/>
+          <!-- Дед Мороз и Снегурочка разбирают письма и пакуют подарки -->
+          <g class="anim-float">
+            <path d="M266,172 L272,108 L302,108 L308,172 Z" fill="#1565c0" stroke="#90caf9" stroke-width="1.2"/>
+            <rect x="283" y="108" width="7" height="64" fill="#ffffff"/>
+            <circle cx="287" cy="92" r="12" fill="#ffccbc"/>
+            <path d="M275,96 Q287,128 299,96 Z" fill="#ffffff"/>
+            <path d="M274,84 L287,62 L300,84 Z" fill="#1565c0"/><rect x="272" y="81" width="30" height="5" rx="2.5" fill="#ffffff"/>
+          </g>
+          <g class="anim-float" style="animation-delay:0.4s;">
+            <path d="M312,172 L317,116 L341,116 L346,172 Z" fill="#29b6f6" stroke="#e1f5fe" stroke-width="1.2"/>
+            <circle cx="329" cy="102" r="10" fill="#ffe0b2"/>
+            <path d="M318,95 L329,79 L340,95 Z" fill="#81d4fa" stroke="#ffffff" stroke-width="1.2"/>
           </g>
         </svg>`;
       }
@@ -1213,7 +1285,7 @@
     let fadeTimer = null;
 
     function getDesiredTrack(scene, phase) {
-      if (phase === 'hq_wait' || phase === 'wave') return 'xmas1.mp3';
+      if (phase === 'hq_wait' || phase === 'wave' || scene === 'night_prep') return 'xmas1.mp3';
       if (scene === 'kids') return 'ny1.mp3';
       if (scene === 'party') return 'ny2.mp3';
       return 'xmas1.mp3';
@@ -1283,13 +1355,15 @@
       const now = getSimNow();
       const nowMs = now.getTime();
       const mskDate = new Date(nowMs + 3 * 3600000);
-      const simClockEl = document.getElementById('sim-clock-display'); if (simClockEl) simClockEl.textContent = `МСК: ${mskDate.toISOString().replace('T', ' ').slice(0, 19)}`;
+      const simClockEl = document.getElementById('sim-clock-display');
+      if (simClockEl) simClockEl.textContent = `МСК: ${mskDate.toISOString().replace('T', ' ').slice(0, 19)}`;
       updateTimezonePanel(nowMs);
 
       if (nowMs - lastTerminatorUpdate > 5000) {
         lastTerminatorUpdate = nowMs;
         renderSmoothTerminator(nowMs);
       }
+
       const st = getHolidayCycleState(nowMs);
       const midnightLng = getMidnightLongitude(nowMs);
       const waveFeatures = new Array();
@@ -1312,7 +1386,9 @@
       const titleEl = document.getElementById('santa-action-title');
       const descEl = document.getElementById('santa-action-desc');
       const markerCore = document.getElementById('santa-marker-core');
-      let santaLng, santaLat, fromLng, fromLat;
+      let santaLng = UST_LUGA.lng, santaLat = UST_LUGA.lat;
+      let fromLng = UST_LUGA.lng, fromLat = UST_LUGA.lat;
+      let showShimmer = false;
 
       if (st.phase === 'wave') {
         currentMirrorScene = 'sleigh';
@@ -1320,29 +1396,17 @@
         santaLat = 56 + Math.sin(santaLng * 0.18) * 5.5;
         fromLng = Math.min(180, santaLng + 10);
         fromLat = 56 + Math.sin(fromLng * 0.18) * 5.5;
+        showShimmer = true;
         const nearest = KEY_CITIES.reduce((b, c) => Math.abs(c.lng - santaLng) < Math.abs(b.lng - santaLng) ? c : b);
         titleEl.textContent = `Русская тройка на волне: ${st.event.name}!`;
         descEl.textContent = `Дед Мороз в синей шубе и Снегурочка на санях с тройкой лошадей накрывают меридиан ${santaLng.toFixed(1)}° в.д. (рядом: ${nearest.name}).`;
         if (markerCore && markerCore.dataset.scene !== 'sleigh') { markerCore.innerHTML = getMapMarkerSVG('sleigh'); markerCore.dataset.scene = 'sleigh'; }
       } else if (st.phase === 'hq_wait') {
         currentMirrorScene = 'kids';
-        santaLng = UST_LUGA.lng;
-        santaLat = UST_LUGA.lat;
-        fromLng = UST_LUGA.lng;
-        fromLat = UST_LUGA.lat;
         titleEl.textContent = `Зимняя резиденция: Великий Устюг • Ждём ${st.event.name}`;
         descEl.textContent = `Дед Мороз в синей шубе и Снегурочка отдыхают в резиденции в Великом Устюге и готовят тройку лошадей к волне ${st.event.genitive}.`;
         if (markerCore && markerCore.dataset.scene !== 'kids') { markerCore.innerHTML = getMapMarkerSVG('kids'); markerCore.dataset.scene = 'kids'; }
       } else {
-        // Единый для всех пользователей маршрут-змейка с востока на запад (не зависит от зума и не прыгает!)
-        const activePlaces = allRussianPlaces.filter(p => {
-          if (p.name.indexOf('Великий Устюг') !== -1) return false;
-          const h = getLocalHour(nowMs, p.tz || 3);
-          return h >= 9 && h < 23;
-        });
-        const baseList = activePlaces.length >= 2 ? activePlaces : allRussianPlaces.filter(p => p.name.indexOf('Великий Устюг') === -1);
-
-        // Сортируем змейкой по полосам 4° долготы: нечётная полоса с севера на юг, чётная — с юга на север
         if (!window.MASTER_SNAKE_ROUTE || window.MASTER_SNAKE_ROUTE.length < 10) {
           window.MASTER_SNAKE_ROUTE = allRussianPlaces
             .filter(p => p.name.indexOf('Великий Устюг') === -1)
@@ -1356,67 +1420,70 @@
         }
         const activeInRoute = window.MASTER_SNAKE_ROUTE.filter(p => {
           const h = getLocalHour(nowMs, p.tz || 3);
-          return h >= 9 && h < 23;
+          return h >= 9 && h < 22.5;
         });
-        const pool = activeInRoute.length >= 2 ? activeInRoute : window.MASTER_SNAKE_ROUTE;
 
-        // 45 секунд на один населённый пункт: 12 сек перелёт + 33 сек долгая стоянка на празднике
-        const STEP_MS = 45000;
-        const FLY_RATIO = 12 / 45;
-        const totalSteps = Math.floor(nowMs / STEP_MS);
-        const phase = (nowMs % STEP_MS) / STEP_MS;
-
-        const idxA = totalSteps % pool.length;
-        const idxB = (idxA + 1) % pool.length;
-        const cA = pool[idxA], cB = pool[idxB];
-
-        let moveT = 0;
-        let isStaying = false;
-        if (phase < FLY_RATIO) {
-          const rawT = phase / FLY_RATIO;
-          moveT = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
-        } else {
-          moveT = 1;
-          isStaying = true;
-        }
-
-        fromLng = cA.lng; fromLat = cA.lat;
-        santaLng = cA.lng + (cB.lng - cA.lng) * moveT;
-        santaLat = cA.lat + (cB.lat - cA.lat) * moveT;
-
-        const targetCity = cB;
-        const localH = getLocalHour(nowMs, targetCity.tz || 3);
-        const pad = n => String(Math.floor(n)).padStart(2, '0');
-        const timeStr = `${pad(localH)}:${pad((localH % 1) * 60)}`;
-        const statusPrefix = isStaying ? 'В гостях на празднике' : 'В пути на праздник';
-
-        if (localH >= 9 && localH < 16) {
-          currentMirrorScene = 'kids';
-          titleEl.textContent = `Детский утренник: ${targetCity.name} (${timeStr})`;
-          descEl.textContent = isStaying
-            ? `Добрый Дедушка Мороз в синей шубе и Снегурочка водят хоровод с детьми в г. ${targetCity.name}!`
-            : `Дед Мороз и Снегурочка летят на детский утренник: ${cA.name} → ${cB.name}.`;
+        if (activeInRoute.length < 3) {
+          currentMirrorScene = 'night_prep';
+          titleEl.textContent = "Ночная мастерская • Великий Устюг";
+          descEl.textContent = "Глухой ночью Дед Мороз и Снегурочка в Великом Устюге читают письма детей и упаковывают подарки к утренним ёлкам.";
           if (markerCore && markerCore.dataset.scene !== 'kids') { markerCore.innerHTML = getMapMarkerSVG('kids'); markerCore.dataset.scene = 'kids'; }
-        } else if (localH >= 16 && localH < 23) {
-          currentMirrorScene = 'party';
-          titleEl.textContent = `Новогодний вечер: ${targetCity.name} (${timeStr})`;
-          descEl.textContent = isStaying
-            ? `Тусовочный синий Дед Мороз и Снегурочка зажигают на дискотеке в г. ${targetCity.name}!`
-            : `Дед Мороз и Снегурочка спешат на вечерний праздник: ${cA.name} → ${cB.name}.`;
-          if (markerCore && markerCore.dataset.scene !== 'party') { markerCore.innerHTML = getMapMarkerSVG('party'); markerCore.dataset.scene = 'party'; }
         } else {
-          currentMirrorScene = 'sleigh';
-          titleEl.textContent = `${statusPrefix}: ${targetCity.name}`;
-          descEl.textContent = `Дед Мороз в синей шубе и Снегурочка мчатся на санях с русской тройкой лошадей: ${cA.name} → ${cB.name}.`;
-          if (markerCore && markerCore.dataset.scene !== 'sleigh') { markerCore.innerHTML = getMapMarkerSVG('sleigh'); markerCore.dataset.scene = 'sleigh'; }
+          const pool = activeInRoute;
+          const STEP_MS = 45000;
+          const FLY_RATIO = 12 / 45;
+          const totalSteps = Math.floor(nowMs / STEP_MS);
+          const phase = (nowMs % STEP_MS) / STEP_MS;
+
+          const idxA = totalSteps % pool.length;
+          const idxB = (idxA + 1) % pool.length;
+          const cA = pool[idxA], cB = pool[idxB];
+
+          let moveT = 1;
+          let isStaying = true;
+          if (phase < FLY_RATIO) {
+            const rawT = phase / FLY_RATIO;
+            moveT = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+            isStaying = false;
+            showShimmer = true;
+          }
+
+          fromLng = cA.lng; fromLat = cA.lat;
+          santaLng = cA.lng + (cB.lng - cA.lng) * moveT;
+          santaLat = cA.lat + (cB.lat - cA.lat) * moveT;
+
+          const targetCity = cB;
+          const localH = getLocalHour(nowMs, targetCity.tz || 3);
+          const pad = n => String(Math.floor(n)).padStart(2, '0');
+          const timeStr = `${pad(localH)}:${pad((localH % 1) * 60)}`;
+
+          if (localH >= 9 && localH < 16) {
+            currentMirrorScene = 'kids';
+            titleEl.textContent = `Детский утренник: ${targetCity.name} (${timeStr})`;
+            descEl.textContent = isStaying
+              ? `Добрый Дедушка Мороз в синей шубе и Снегурочка водят хоровод с детьми в г. ${targetCity.name}!`
+              : `Дед Мороз и Снегурочка летят на детский утренник: ${cA.name} → ${cB.name}.`;
+            if (markerCore && markerCore.dataset.scene !== 'kids') { markerCore.innerHTML = getMapMarkerSVG('kids'); markerCore.dataset.scene = 'kids'; }
+          } else {
+            currentMirrorScene = 'party';
+            titleEl.textContent = `Новогодний вечер: ${targetCity.name} (${timeStr})`;
+            descEl.textContent = isStaying
+              ? `Тусовочный синий Дед Мороз и Снегурочка зажигают на дискотеке в г. ${targetCity.name}!`
+              : `Дед Мороз и Снегурочка спешат на вечерний праздник: ${cA.name} → ${cB.name}.`;
+            if (markerCore && markerCore.dataset.scene !== 'party') { markerCore.innerHTML = getMapMarkerSVG('party'); markerCore.dataset.scene = 'party'; }
+          }
         }
       }
 
       if (santaMarker) santaMarker.setLngLat(new Array(santaLng, santaLat));
       const shimmerSrc = map.getSource('santa-shimmer');
       if (shimmerSrc) {
-        const shimmerPts = (st.phase === 'hq_wait') ? new Array() : buildShimmerWave(fromLng, fromLat, santaLng, santaLat, nowMs);
+        const shimmerPts = showShimmer ? buildShimmerWave(fromLng, fromLat, santaLng, santaLat, nowMs) : new Array();
         shimmerSrc.setData({ type: 'FeatureCollection', features: shimmerPts });
+      }
+
+      if (isMusicEnabled) {
+        switchTrackSmoothly(getDesiredTrack(currentMirrorScene, st.phase));
       }
 
       if (activePopup && activePopupData) activePopup.setHTML(renderPopupHTML(activePopupData));
@@ -1427,10 +1494,6 @@
         }
         document.getElementById('mirror-title').textContent = titleEl.textContent;
         document.getElementById('mirror-desc').textContent = descEl.textContent;
-      }
-
-      if (isMusicEnabled) {
-        switchTrackSmoothly(getDesiredTrack(currentMirrorScene, st.phase));
       }
 
       if (st.phase === 'wave' && (nowMs - lastWaveCheck > 3000)) {
@@ -1528,6 +1591,9 @@
   </script>
 </body>
 </html>
+
+
+
 
 
 
