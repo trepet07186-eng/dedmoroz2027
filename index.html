@@ -831,7 +831,7 @@
           'icon-size': new Array('interpolate', new Array('linear'), new Array('zoom'), 3, 0.78, 6, 0.94, 10, 1.1),
           'icon-allow-overlap': true,
           'text-field': new Array('get', 'name'),
-          'text-font': new Array('Noto Sans Regular'),
+          'text-font': new Array('Open Sans Regular'),
           'text-size': new Array('interpolate', new Array('linear'), new Array('zoom'), 3, 10.5, 7, 12, 10, 13.5),
           'text-offset': new Array(0, 1.55),
           'text-anchor': 'top',
@@ -1078,6 +1078,13 @@
     document.getElementById('close-mirror-btn').addEventListener('click', () => modal.classList.remove('open'));
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
 
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        if (typeof refreshTreesForCurrentView === 'function') refreshTreesForCurrentView();
+        if (typeof updateWaveAndSanta === 'function') updateWaveAndSanta();
+      }, 600);
+    });
+
     setInterval(updateWaveAndSanta, 60);
     setInterval(() => {
       blinkPhase = 1 - blinkPhase;
@@ -1088,6 +1095,7 @@
   </script>
 </body>
 </html>
+
 
 
 
