@@ -1,0 +1,1106 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Новогодний радар Деда Мороза — Россия 2027</title>
+  <link href="maplibre-gl.css" rel="stylesheet" />
+  <script src="maplibre-gl.js"></script>
+  <style>
+    :root {
+      --panel-bg: rgba(9, 21, 46, 0.88);
+      --border-ice: rgba(130, 210, 255, 0.42);
+      --text-ice: #eaf7ff;
+      --accent-gold: #ffd54f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #0c1f45 0%, #040a18 100%);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: var(--text-ice);
+    }
+    #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #snow-canvas { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+    .top-bar {
+      position: absolute; top: 12px; left: 12px; right: 12px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none;
+    }
+    .glass-card {
+      pointer-events: auto; background: var(--panel-bg);
+      backdrop-filter: blur(10px); border: 1px solid var(--border-ice);
+      border-radius: 14px; padding: 10px 14px;
+      box-shadow: 0 8px 28px rgba(0, 10, 30, 0.55);
+    }
+    .brand-title { font-size: 17px; font-weight: 700; color: #fff; text-shadow: 0 0 10px rgba(77,208,225,0.7); }
+    .brand-sub { font-size: 12px; color: #9ad8f5; margin-top: 2px; }
+    .santa-status { display: flex; align-items: center; gap: 10px; max-width: 440px; cursor: pointer; }
+    .santa-status:hover { border-color: var(--accent-gold); }
+    .santa-badge {
+      width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+      background: radial-gradient(circle at 30% 30%, #1976d2, #0d2b6b);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 14px rgba(41,182,246,0.5);
+    }
+    .santa-status-title { font-size: 13px; font-weight: 700; color: var(--accent-gold); }
+    .santa-status-desc { font-size: 12px; line-height: 1.3; color: #dff4ff; margin-top: 2px; }
+    .tz-dock {
+      position: absolute; top: 86px; left: 12px; z-index: 10;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+    }
+    .tz-panel {
+      display: none;
+      width: 265px; max-height: calc(100vh - 150px); overflow-y: auto; padding: 10px 12px;
+    }
+    .tz-panel.open { display: block; }
+    .tz-panel::-webkit-scrollbar { width: 4px; }
+    .tz-panel::-webkit-scrollbar-thumb { background: rgba(130,210,255,0.4); border-radius: 4px; }
+    .tz-header { font-size: 12px; font-weight: 700; color: #80deea; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .tz-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 5px 7px; border-radius: 8px; margin-bottom: 4px;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+      font-size: 11px; cursor: pointer;
+    }
+    .tz-row:hover { background: rgba(77,208,225,0.18); }
+    .tz-row.ny-done { background: rgba(46,125,50,0.28); border-color: rgba(105,240,174,0.45); }
+    .tz-name { font-weight: 700; color: #fff; }
+    .tz-sub { font-size: 10px; color: #90caf9; }
+    .tz-timer { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent-gold); text-align: right; }
+    .tz-row.ny-done .tz-timer { color: #69f0ae; font-size: 10.5px; }
+    .ice-weather-badge {
+      display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 9px;
+      background: linear-gradient(180deg, rgba(220,248,255,0.34), rgba(40,120,190,0.32));
+      border: 1px solid rgba(200,245,255,0.75); box-shadow: 0 2px 8px rgba(0,15,40,0.65);
+      font-weight: 800; font-size: 11px; color: #fff; text-shadow: 0 0 6px #0288d1, 0 1px 2px #03152e;
+      white-space: nowrap; pointer-events: none; transform: translateY(-24px);
+    }
+    .test-dock { position: absolute; bottom: 12px; right: 12px; z-index: 10; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .test-panel { display: none; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; max-width: 90vw; }
+    .test-panel.open { display: flex; }
+    .sim-clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 12px; color: var(--accent-gold); }
+    .btn {
+      background: rgba(25,55,105,0.85); color: #e6f7ff; border: 1px solid rgba(130,210,255,0.4);
+      border-radius: 9px; padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { background: rgba(45,95,175,0.95); border-color: #fff; }
+    .btn.active { background: linear-gradient(135deg, #00acc1, #0277bd); border-color: #fff; color: #fff; }
+    .santa-marker {
+      position: relative; width: 116px; height: 84px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+      filter: drop-shadow(0 4px 12px rgba(0,10,30,0.9)) drop-shadow(0 0 10px rgba(128,222,234,0.8));
+      transition: transform 0.25s ease;
+    }
+    .santa-marker:hover { transform: scale(1.15); }
+    .santa-marker-art { position: relative; z-index: 2; width: 110px; height: 80px; display: flex; align-items: center; justify-content: center; }
+    .santa-magic-ring {
+      position: absolute; inset: 8px 16px; border-radius: 50%;
+      border: 1.5px solid rgba(132,255,255,0.75); animation: magicPulse 2.2s ease-out infinite;
+    }
+    .santa-magic-ring:nth-child(2) { animation-delay: 1.1s; border-color: rgba(255,213,79,0.75); }
+    @keyframes magicPulse { 0% { transform: scale(0.85); opacity: 0.9; } 100% { transform: scale(1.45); opacity: 0; } }
+    .maplibregl-popup-content {
+      background: rgba(8,19,42,0.96) !important; color: #e6f7ff !important;
+      border: 1px solid rgba(130,210,255,0.55); border-radius: 14px !important; padding: 13px 15px !important; min-width: 245px;
+    }
+    .maplibregl-popup-tip { border-top-color: rgba(8,19,42,0.96) !important; }
+    .maplibregl-popup-close-button { color: #9ad8f5 !important; font-size: 18px !important; }
+    .popup-city { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 3px; }
+    .popup-type { font-size: 11px; color: #80deea; text-transform: uppercase; margin-bottom: 8px; }
+    .popup-timer-box { background: rgba(255,255,255,0.07); border-radius: 10px; padding: 8px 10px; margin-bottom: 7px; }
+    .popup-timer-label { font-size: 11px; color: #b3e5fc; }
+    .popup-timer-val { font-size: 14.5px; font-weight: 800; color: var(--accent-gold); margin-top: 2px; }
+    .popup-timer-val.celebrating { color: #69f0ae; }
+    .magic-modal {
+      position: fixed; inset: 0; z-index: 30; background: rgba(3,8,20,0.78);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .magic-modal.open { display: flex; }
+    .magic-card {
+      width: 100%; max-width: 460px; background: linear-gradient(165deg, #0d2149 0%, #07122b 100%);
+      border: 1px solid rgba(130,210,255,0.55); border-radius: 22px; padding: 20px; text-align: center;
+    }
+    .magic-stage {
+      width: 100%; height: 210px; border-radius: 14px;
+      background: radial-gradient(circle at 50% 25%, #1b3f82 0%, #07132c 75%);
+      border: 1px solid rgba(255,255,255,0.15); margin: 12px 0; overflow: hidden;
+    }
+    @keyframes floatSlow { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
+    @keyframes staffGlow { 0%, 100% { opacity: 0.6; r: 8; } 50% { opacity: 1; r: 13; } }
+    .anim-float { animation: floatSlow 3s ease-in-out infinite; }
+    .anim-staff { animation: staffGlow 1.6s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <canvas id="snow-canvas"></canvas>
+
+  <div class="top-bar">
+    <div class="glass-card">
+      <div class="brand-title">🎄 Новогодний радар России — 2027</div>
+      <div class="brand-sub" id="zoom-hint">Приблизьте карту-схему, чтобы увидеть ёлочки в населённых пунктах России</div>
+    </div>
+
+    <div class="glass-card santa-status" id="open-mirror-btn" title="Нажмите, чтобы заглянуть в Волшебное зеркало">
+      <div class="santa-badge">
+        <svg viewBox="0 0 40 40" width="30" height="30">
+          <circle cx="20" cy="21" r="10" fill="#ffccbc"/>
+          <path d="M11,23 Q20,38 29,23 Z" fill="#fff"/>
+          <path d="M10,16 L20,4 L30,16 Z" fill="#1565c0"/>
+          <rect x="9" y="14" width="22" height="4.5" rx="2" fill="#fff"/>
+          <circle cx="20" cy="3.5" r="2.5" fill="#fff"/>
+        </svg>
+      </div>
+      <div>
+        <div class="santa-status-title" id="santa-action-title">Дед Мороз и Снегурочка в пути</div>
+        <div class="santa-status-desc" id="santa-action-desc">Определяем маршрут праздничных ёлок...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tz-dock">
+    <button class="btn" id="toggle-tz-btn" style="padding:7px 12px;font-size:12.5px;box-shadow:0 4px 16px rgba(0,10,30,0.6);">🕒 Часовые пояса России</button>
+    <div class="glass-card tz-panel" id="tz-panel">
+      <div class="tz-header">🕒 Часовые пояса России</div>
+      <div id="tz-list"></div>
+    </div>
+  </div>
+
+  <div class="magic-modal" id="magic-modal">
+    <div class="magic-card">
+      <div style="font-size: 13px; color: #80deea; font-weight: 700;">✨ ВОЛШЕБНОЕ ЗЕРКАЛО ✨</div>
+      <h3 id="mirror-title" style="margin-top: 4px; font-size: 17px; color: #fff;">Праздничный визит</h3>
+      <div class="magic-stage" id="magic-stage"></div>
+      <p id="mirror-desc" style="font-size: 13px; color: #cceeff; line-height: 1.45;"></p>
+      <button class="btn active" id="close-mirror-btn" style="margin-top: 14px; padding: 8px 18px;">Вернуться к карте</button>
+    </div>
+  </div>
+
+  <script src="russia-data.js"></script>
+  <script>
+    const WEATHER_API_BASE = "https://" + "api.open-" + "meteo." + "com/v1/forecast";
+    const ghRaw = "https://raw.githubusercontent.com";
+    const RU_BORDER_URL = ghRaw + "/wmgeolab/geoBoundaries/main/releaseData/gbOpen/RUS/ADM0/geoBoundaries-RUS-ADM0_simplified.geojson";
+    const RU_CITIES_URL = ghRaw + "/pensnarik/russian-cities/master/russian-cities.json";
+
+    const RU_TIMEZONES = new Array(
+      { id: 12, name: "МСК+9 (UTC+12)", cities: "Камчатка, Чукотка", lng: 158.65, lat: 53.02 },
+      { id: 11, name: "МСК+8 (UTC+11)", cities: "Магадан, Сахалин", lng: 150.80, lat: 59.56 },
+      { id: 10, name: "МСК+7 (UTC+10)", cities: "Владивосток, Хабаровск", lng: 131.89, lat: 43.12 },
+      { id: 9,  name: "МСК+6 (UTC+9)",  cities: "Якутск, Чита", lng: 129.73, lat: 62.03 },
+      { id: 8,  name: "МСК+5 (UTC+8)",  cities: "Иркутск, Улан-Удэ", lng: 104.28, lat: 52.29 },
+      { id: 7,  name: "МСК+4 (UTC+7)",  cities: "Новосибирск, Красноярск", lng: 82.93, lat: 55.01 },
+      { id: 6,  name: "МСК+3 (UTC+6)",  cities: "Омск", lng: 73.37, lat: 54.99 },
+      { id: 5,  name: "МСК+2 (UTC+5)",  cities: "Екатеринбург, Челябинск, Уфа", lng: 60.60, lat: 56.84 },
+      { id: 4,  name: "МСК+1 (UTC+4)",  cities: "Самара, Саратов, Ижевск", lng: 50.15, lat: 53.20 },
+      { id: 3,  name: "МСК (UTC+3)",    cities: "Москва, СПб, Казань, Йошкар-Ола", lng: 37.62, lat: 55.75 },
+      { id: 2,  name: "МСК-1 (UTC+2)",  cities: "Калининград", lng: 20.51, lat: 54.71 }
+    );
+
+    const KEY_CITIES = new Array(
+      { name: "Петропавловск-Камчатский", lat: 53.02, lng: 158.65, tz: 12 },
+      { name: "Анадырь", lat: 64.73, lng: 177.51, tz: 12 },
+      { name: "Магадан", lat: 59.56, lng: 150.80, tz: 11 },
+      { name: "Южно-Сахалинск", lat: 46.96, lng: 142.73, tz: 11 },
+      { name: "Владивосток", lat: 43.12, lng: 131.89, tz: 10 },
+      { name: "Хабаровск", lat: 48.48, lng: 135.07, tz: 10 },
+      { name: "Якутск", lat: 62.03, lng: 129.73, tz: 9 },
+      { name: "Чита", lat: 52.03, lng: 113.50, tz: 9 },
+      { name: "Иркутск", lat: 52.29, lng: 104.28, tz: 8 },
+      { name: "Красноярск", lat: 56.01, lng: 92.87, tz: 7 },
+      { name: "Новосибирск", lat: 55.01, lng: 82.93, tz: 7 },
+      { name: "Омск", lat: 54.99, lng: 73.37, tz: 6 },
+      { name: "Екатеринбург", lat: 56.84, lng: 60.60, tz: 5 },
+      { name: "Челябинск", lat: 55.16, lng: 61.40, tz: 5 },
+      { name: "Самара", lat: 53.20, lng: 50.15, tz: 4 },
+      { name: "Казань", lat: 55.79, lng: 49.12, tz: 3 },
+      { name: "Йошкар-Ола", lat: 56.63, lng: 47.89, tz: 3 },
+      { name: "Нижний Новгород", lat: 56.33, lng: 44.00, tz: 3 },
+      { name: "Великий Устюг", lat: 60.76, lng: 46.30, tz: 3 },
+      { name: "Москва", lat: 55.75, lng: 37.62, tz: 3 },
+      { name: "Санкт-Петербург", lat: 59.93, lng: 30.31, tz: 3 },
+      { name: "Мурманск", lat: 68.97, lng: 33.07, tz: 3 },
+      { name: "Сочи", lat: 43.60, lng: 39.73, tz: 3 },
+      { name: "Симферополь", lat: 44.95, lng: 34.10, tz: 3 },
+      { name: "Донецк", lat: 48.01, lng: 37.80, tz: 3 },
+      { name: "Луганск", lat: 48.57, lng: 39.31, tz: 3 },
+      { name: "Калининград", lat: 54.71, lng: 20.51, tz: 2 }
+    );
+
+        function drawStar5(ctx, cx, cy, outerR, innerR, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = (i % 2 === 0) ? outerR : innerR;
+        const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawBethlehemStar(ctx, cx, cy, scale, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      // 8-конечная Вифлеемская звезда с вытянутым нижним лучом
+      const pts = new Array(new Array(0,-6.5),new Array(1.4,-1.8),new Array(6.0,0),new Array(1.4,1.8),new Array(3.6,4.2),new Array(0.9,2.3),new Array(0,8.2),new Array(-0.9,2.3),new Array(-3.6,4.2),new Array(-1.4,1.8),new Array(-6.0,0),new Array(-1.4,-1.8),new Array(-3.6,-4.2),new Array(-0.9,-2.3));
+      pts.forEach(([dx, dy], idx) => {
+        const x = cx + dx * scale;
+        const y = cy + dy * scale;
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function createTreeImage(holidayId, isArrived, phase) {
+      const size = 52;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const cx = 26;
+
+      const grad = ctx.createRadialGradient(cx, 28, 2, cx, 28, 24);
+      grad.addColorStop(0, isArrived ? 'rgba(255,215,64,0.65)' : 'rgba(77,208,225,0.38)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, size, size);
+
+      ctx.fillStyle = '#6d4c41'; ctx.fillRect(cx - 3, 40, 6, 6);
+      ctx.fillStyle = isArrived ? '#2e7d32' : '#1b5e20';
+      const tri = (t, b, w) => { ctx.beginPath(); ctx.moveTo(cx, t); ctx.lineTo(cx - w, b); ctx.lineTo(cx + w, b); ctx.closePath(); ctx.fill(); };
+      tri(12, 24, 9); tri(19, 33, 13); tri(26, 41, 16);
+
+      // Звезда на макушке: до волны горит ровно, после волны — ярко мерцает (phase 0/1)
+      const starPulse = isArrived ? (phase === 1 ? 1.25 : 0.92) : 0.95;
+      if (isArrived && phase === 1) {
+        const sGlow = ctx.createRadialGradient(cx, 9, 1, cx, 9, 11);
+        sGlow.addColorStop(0, holidayId === 'christmas' ? 'rgba(224,247,250,0.95)' : (holidayId === 'oldny' ? 'rgba(255,238,88,0.95)' : 'rgba(255,82,82,0.95)'));
+        sGlow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sGlow;
+        ctx.beginPath(); ctx.arc(cx, 9, 11, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (holidayId === 'christmas') {
+        const col = isArrived ? (phase === 1 ? '#ffffff' : '#80deea') : '#b2ebf2';
+        drawBethlehemStar(ctx, cx, 9, starPulse, col);
+      } else if (holidayId === 'oldny') {
+        const col = isArrived ? (phase === 1 ? '#fff59d' : '#fbc02d') : '#fdd835';
+        drawStar5(ctx, cx, 9, 6.2 * starPulse, 2.6 * starPulse, col);
+      } else {
+        const col = isArrived ? (phase === 1 ? '#ff8a80' : '#d50000') : '#e53935';
+        drawStar5(ctx, cx, 9, 6.2 * starPulse, 2.6 * starPulse, col);
+      }
+
+      const lights = [
+        {x:cx-3,y:21,c:'#ff5252'}, {x:cx+3,y:22,c:'#ffd54f'},
+        {x:cx-5,y:30,c:'#40c4ff'}, {x:cx+1,y:29,c:'#ff4081'}, {x:cx+5,y:31,c:'#69f0ae'},
+        {x:cx-8,y:38,c:'#ffd54f'}, {x:cx-1,y:37,c:'#ff5252'}, {x:cx+7,y:38,c:'#40c4ff'}
+      ];
+      lights.forEach((pt, idx) => {
+        const blink = isArrived ? ((idx + phase) % 2 === 0) : (idx % 2 === 0);
+        ctx.fillStyle = blink ? pt.c : '#ffffff';
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, blink ? 1.9 : 1.1, 0, Math.PI * 2); ctx.fill();
+      });
+
+      if (isArrived) {
+        ctx.fillStyle = '#e53935'; ctx.fillRect(cx + 3, 39, 8, 7);
+        ctx.fillStyle = '#ffd54f'; ctx.fillRect(cx + 6, 39, 2, 7);
+      }
+      return ctx.getImageData(0, 0, size, size);
+    }
+
+    function getCharacterPaths(scene) {
+      if (scene === 'kids') {
+        return `<rect x="31" y="68" width="7" height="9" rx="3" fill="#eceff1"/><rect x="42" y="68" width="7" height="9" rx="3" fill="#eceff1"/>
+          <path d="M25,70 L30,30 L50,30 L55,70 Z" fill="#1565c0" stroke="#90caf9" stroke-width="1"/>
+          <rect x="25" y="66" width="30" height="4" rx="2" fill="#ffffff"/><rect x="37" y="30" width="6" height="40" fill="#ffffff"/>
+          <rect x="28" y="45" width="24" height="4" rx="1.5" fill="#ffd54f"/><circle cx="40" cy="21" r="8.5" fill="#ffccbc"/>
+          <circle cx="37" cy="19" r="1.1" fill="#1a237e"/><circle cx="43" cy="19" r="1.1" fill="#1a237e"/>
+          <path d="M36.5,23 Q40,26.5 43.5,23" stroke="#d84315" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+          <path d="M31,24 Q40,44 49,24 Z" fill="#ffffff"/><path d="M30,15 L40,2 L50,15 Z" fill="#1565c0"/>
+          <rect x="29" y="13.5" width="22" height="3.8" rx="1.8" fill="#ffffff"/><circle cx="40" cy="2" r="2.3" fill="#ffffff"/>
+          <line x1="19" y1="10" x2="19" y2="76" stroke="#84ffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="19" cy="8" r="4" fill="#84ffff"/>
+          <rect x="70" y="69" width="6" height="8" rx="2.5" fill="#ffffff"/><rect x="80" y="69" width="6" height="8" rx="2.5" fill="#ffffff"/>
+          <path d="M65,70 L70,35 L86,35 L91,70 Z" fill="#29b6f6" stroke="#e1f5fe" stroke-width="1"/>
+          <rect x="65" y="66.5" width="26" height="3.5" rx="1.5" fill="#ffffff"/><rect x="76" y="35" width="4" height="35" fill="#ffffff"/>
+          <circle cx="78" cy="25" r="7.2" fill="#ffe0b2"/><circle cx="75.5" cy="23.5" r="1" fill="#01579b"/><circle cx="80.5" cy="23.5" r="1" fill="#01579b"/>
+          <path d="M75.5,27 Q78,29.5 80.5,27" stroke="#e65100" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          <path d="M70,20 L78,9 L86,20 Z" fill="#81d4fa" stroke="#ffffff" stroke-width="1"/>`;
+      }
+      if (scene === 'party') {
+        return `<polygon points="55,0 12,80 38,80" fill="rgba(255,64,129,0.28)"/><polygon points="55,0 72,80 98,80" fill="rgba(0,229,255,0.28)"/>
+          <rect x="31" y="68" width="7" height="9" rx="3" fill="#40c4ff"/><rect x="42" y="68" width="7" height="9" rx="3" fill="#40c4ff"/>
+          <path d="M25,70 L30,30 L50,30 L55,70 Z" fill="#0d47a1" stroke="#40c4ff" stroke-width="1"/>
+          <rect x="37" y="30" width="6" height="40" fill="#40c4ff"/><rect x="28" y="45" width="24" height="4" rx="1.5" fill="#ff4081"/>
+          <circle cx="40" cy="21" r="8.5" fill="#ffccbc"/><rect x="32" y="17.5" width="7" height="3.5" rx="1" fill="#111"/><rect x="41" y="17.5" width="7" height="3.5" rx="1" fill="#111"/>
+          <path d="M31,24 Q40,42 49,24 Z" fill="#ffffff"/><path d="M30,15 L44,2 L50,15 Z" fill="#1565c0"/><rect x="29" y="13.5" width="22" height="3.8" rx="1.8" fill="#ffffff"/>
+          <line x1="53" y1="42" x2="61" y2="30" stroke="#cfd8dc" stroke-width="2" stroke-linecap="round"/><circle cx="62" cy="28" r="3" fill="#ffd54f"/>
+          <rect x="72" y="69" width="6" height="8" rx="2.5" fill="#ff4081"/><rect x="82" y="69" width="6" height="8" rx="2.5" fill="#ff4081"/>
+          <path d="M67,70 L72,35 L88,35 L93,70 Z" fill="#00b0ff" stroke="#ff4081" stroke-width="1"/><rect x="78" y="35" width="4" height="35" fill="#ffffff"/>
+          <circle cx="80" cy="25" r="7.2" fill="#ffe0b2"/><rect x="74" y="22" width="5.5" height="3" rx="1" fill="#e91e63"/><rect x="80.5" y="22" width="5.5" height="3" rx="1" fill="#e91e63"/>
+          <path d="M72,20 L80,9 L88,20 Z" fill="#80d8ff" stroke="#ffd54f" stroke-width="1"/>`;
+      }
+      return `<ellipse cx="22" cy="40" rx="11" ry="4.5" fill="#cfd8dc"/>
+        <path d="M13,38 L7,27 L12,26 L17,36 Z" fill="#cfd8dc"/>
+        <line x1="15" y1="44" x2="11" y2="52" stroke="#cfd8dc" stroke-width="1.6"/>
+        <ellipse cx="28" cy="46" rx="12" ry="5" fill="#ffffff"/>
+        <path d="M18,44 L11,32 L17,31 L23,42 Z" fill="#ffffff"/>
+        <line x1="20" y1="50" x2="15" y2="59" stroke="#ffffff" stroke-width="1.8"/>
+        <line x1="35" y1="50" x2="39" y2="59" stroke="#ffffff" stroke-width="1.8"/>
+        <ellipse cx="24" cy="53" rx="11.5" ry="4.8" fill="#e1f5fe"/>
+        <path d="M15,51 L8,40 L14,39 L20,49 Z" fill="#e1f5fe"/>
+        <line x1="17" y1="57" x2="13" y2="66" stroke="#e1f5fe" stroke-width="1.6"/>
+        <line x1="31" y1="57" x2="35" y2="66" stroke="#e1f5fe" stroke-width="1.6"/>
+        <path d="M16,32 Q22,22 27,34" stroke="#ffd54f" stroke-width="2" fill="none"/>
+        <line x1="26" y1="43" x2="62" y2="48" stroke="#ffd54f" stroke-width="1.3"/>
+        <line x1="23" y1="50" x2="62" y2="51" stroke="#ffd54f" stroke-width="1.2"/>
+        <path d="M58,62 L107,62 Q113,62 114,54" stroke="#ffd54f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M61,60 L65,45 L104,45 L107,60 Z" fill="#1565c0" stroke="#84ffff" stroke-width="1.3"/>
+        <circle cx="97" cy="41" r="6.5" fill="#e53935"/>
+        <circle cx="72" cy="35" r="4.8" fill="#ffccbc"/>
+        <path d="M68,37 Q72,46 76,37 Z" fill="#ffffff"/>
+        <path d="M67,32 L72,23 L77,32 Z" fill="#1565c0"/>
+        <circle cx="84" cy="36" r="4.3" fill="#ffe0b2"/>
+        <path d="M79,33 L84,26 L89,33 Z" fill="#4fc3f7" stroke="#ffffff" stroke-width="0.8"/>`;
+    }
+
+    function getMapMarkerSVG(scene) { return `<svg viewBox="0 0 116 80" width="116" height="80">${getCharacterPaths(scene)}</svg>`; }
+        function getMirrorSVG(scene) {
+      if (scene === 'kids') {
+        return `<svg viewBox="0 0 400 200" width="100%" height="100%">
+          <circle cx="45" cy="28" r="2" fill="#ffd54f"/><circle cx="145" cy="20" r="1.8" fill="#84ffff"/><circle cx="355" cy="30" r="2.2" fill="#ffd54f"/>
+          <ellipse cx="200" cy="192" rx="230" ry="30" fill="#e1f5fe"/>
+          <!-- Нарядная ёлка в центре -->
+          <polygon points="200,22 162,78 238,78" fill="#1b5e20"/>
+          <polygon points="200,52 150,118 250,118" fill="#2e7d32"/>
+          <polygon points="200,84 138,158 262,158" fill="#388e3c"/>
+          <rect x="192" y="158" width="16" height="18" fill="#5d4037"/>
+          <polygon points="200,10 203,18 211,18 205,23 207,31 200,26 193,31 195,23 189,18 197,18" fill="#ff5252"/>
+          <circle cx="182" cy="70" r="3.5" fill="#ffd54f"/><circle cx="218" cy="72" r="3.5" fill="#40c4ff"/>
+          <circle cx="170" cy="108" r="4" fill="#ff5252"/><circle cx="230" cy="106" r="4" fill="#ffd54f"/>
+          <circle cx="160" cy="144" r="4" fill="#69f0ae"/><circle cx="240" cy="145" r="4" fill="#ff4081"/>
+          <!-- Добрый Дед Мороз в полный рост слева -->
+          <g class="anim-float">
+            <rect x="44" y="164" width="11" height="13" rx="3.5" fill="#eceff1"/><rect x="61" y="164" width="11" height="13" rx="3.5" fill="#eceff1"/>
+            <path d="M35,168 L42,96 L74,96 L81,168 Z" fill="#1565c0" stroke="#90caf9" stroke-width="1.2"/>
+            <rect x="54" y="96" width="8" height="72" fill="#ffffff"/><rect x="38" y="126" width="40" height="6" rx="2" fill="#ffd54f"/>
+            <circle cx="58" cy="80" r="14" fill="#ffccbc"/>
+            <circle cx="53" cy="77" r="1.8" fill="#1a237e"/><circle cx="63" cy="77" r="1.8" fill="#1a237e"/>
+            <path d="M53,83 Q58,88 63,83" stroke="#d84315" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <path d="M44,85 Q58,122 72,85 Z" fill="#ffffff"/>
+            <path d="M43,71 L58,46 L73,71 Z" fill="#1565c0"/><rect x="41" y="68" width="34" height="6" rx="3" fill="#ffffff"/>
+            <line x1="25" y1="62" x2="25" y2="176" stroke="#84ffff" stroke-width="3.5" stroke-linecap="round"/><circle class="anim-staff" cx="25" cy="59" r="8" fill="#84ffff"/>
+          </g>
+          <!-- Снегурочка в полный рост справа -->
+          <g class="anim-float" style="animation-delay:0.4s;">
+            <rect x="328" y="166" width="10" height="11" rx="3" fill="#ffffff"/><rect x="344" y="166" width="10" height="11" rx="3" fill="#ffffff"/>
+            <path d="M320,168 L326,104 L356,104 L362,168 Z" fill="#29b6f6" stroke="#e1f5fe" stroke-width="1.2"/>
+            <rect x="338" y="104" width="6" height="64" fill="#ffffff"/>
+            <circle cx="341" cy="89" r="12" fill="#ffe0b2"/>
+            <circle cx="337" cy="86" r="1.5" fill="#01579b"/><circle cx="345" cy="86" r="1.5" fill="#01579b"/>
+            <path d="M337,92 Q341,96 345,92" stroke="#e65100" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            <path d="M328,81 L341,63 L354,81 Z" fill="#81d4fa" stroke="#ffffff" stroke-width="1.5"/>
+          </g>
+          <!-- Хоровод детей вокруг ёлки (держатся за руки) -->
+          <path d="M81,142 Q105,152 122,146 Q155,156 176,150 Q200,158 224,150 Q255,156 278,146 Q302,152 320,142" stroke="#ffd54f" stroke-width="2.5" fill="none"/>
+          <g class="anim-float" style="animation-delay:0.2s;">
+            <path d="M112,175 L117,138 L131,138 L136,175 Z" fill="#ef5350"/><circle cx="124" cy="129" r="8" fill="#ffccbc"/><path d="M116,125 L124,114 L132,125 Z" fill="#ffd54f"/>
+            <path d="M166,180 L171,143 L185,143 L190,180 Z" fill="#ab47bc"/><circle cx="178" cy="134" r="8" fill="#ffe0b2"/><circle cx="178" cy="126" r="5" fill="#ff4081"/>
+            <path d="M212,180 L217,143 L231,143 L236,180 Z" fill="#26a69a"/><circle cx="224" cy="134" r="8" fill="#ffccbc"/><path d="M216,130 L224,119 L232,130 Z" fill="#40c4ff"/>
+            <path d="M266,175 L271,138 L285,138 L290,175 Z" fill="#ffa726"/><circle cx="278" cy="129" r="8" fill="#ffe0b2"/><circle cx="278" cy="121" r="5" fill="#69f0ae"/>
+          </g>
+        </svg>`;
+      }
+      if (scene === 'party') {
+        return `<svg viewBox="0 0 400 200" width="100%" height="100%">
+          <!-- Диско-шар и неоновые лучи прожекторов -->
+          <polygon points="200,24 20,200 105,200" fill="rgba(255,64,129,0.22)"/>
+          <polygon points="200,24 155,200 245,200" fill="rgba(124,77,255,0.20)"/>
+          <polygon points="200,24 295,200 380,200" fill="rgba(0,229,255,0.22)"/>
+          <line x1="200" y1="0" x2="200" y2="14" stroke="#cfd8dc" stroke-width="2"/>
+          <circle cx="200" cy="24" r="13" fill="#b388ff" stroke="#ffffff" stroke-width="1.5"/>
+          <rect x="65" y="36" width="6" height="6" fill="#ffd54f" transform="rotate(25 65 36)"/>
+          <rect x="325" y="42" width="6" height="6" fill="#ff4081" transform="rotate(-20 325 42)"/>
+          <circle cx="125" cy="30" r="3" fill="#69f0ae"/><circle cx="278" cy="34" r="3" fill="#40c4ff"/>
+          <!-- Танцующий гость слева с бенгальским огнём -->
+          <g class="anim-float" style="animation-delay:0.15s;">
+            <path d="M52,186 L58,122 L82,122 L88,186 Z" fill="#3949ab"/>
+            <circle cx="70" cy="107" r="11" fill="#ffccbc"/>
+            <path d="M58,126 L42,102" stroke="#3949ab" stroke-width="5" stroke-linecap="round"/>
+            <line x1="42" y1="102" x2="36" y2="88" stroke="#cfd8dc" stroke-width="2"/>
+            <circle class="anim-staff" cx="35" cy="85" r="6" fill="#ffd54f"/>
+          </g>
+          <!-- Тусовочный Дед Мороз в синей шубе и очках с микрофоном -->
+          <g class="anim-float">
+            <rect x="132" y="176" width="12" height="14" rx="4" fill="#40c4ff"/><rect x="152" y="176" width="12" height="14" rx="4" fill="#40c4ff"/>
+            <path d="M120,180 L128,96 L168,96 L176,180 Z" fill="#0d47a1" stroke="#40c4ff" stroke-width="1.2"/>
+            <rect x="144" y="96" width="8" height="84" fill="#40c4ff"/>
+            <circle cx="148" cy="79" r="15" fill="#ffccbc"/>
+            <rect x="135" y="72" width="11" height="5.5" rx="2" fill="#111"/><rect x="150" y="72" width="11" height="5.5" rx="2" fill="#111"/>
+            <path d="M134,83 Q148,118 162,83 Z" fill="#ffffff"/>
+            <path d="M133,68 L152,42 L163,68 Z" fill="#1565c0"/><rect x="131" y="65" width="34" height="6.5" rx="3" fill="#ffffff"/>
+            <line x1="175" y1="114" x2="188" y2="95" stroke="#cfd8dc" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="190" cy="92" r="5.5" fill="#ffd54f"/>
+          </g>
+          <!-- Тусовочная Снегурочка -->
+          <g class="anim-float" style="animation-delay:0.35s;">
+            <rect x="224" y="177" width="10" height="13" rx="3.5" fill="#ff4081"/><rect x="240" y="177" width="10" height="13" rx="3.5" fill="#ff4081"/>
+            <path d="M214,180 L221,106 L253,106 L260,180 Z" fill="#00b0ff" stroke="#ff4081" stroke-width="1.2"/>
+            <rect x="234" y="106" width="6" height="74" fill="#ffffff"/>
+            <circle cx="237" cy="90" r="12.5" fill="#ffe0b2"/>
+            <rect x="227" y="84" width="9" height="4.5" rx="1.8" fill="#e91e63"/><rect x="238" y="84" width="9" height="4.5" rx="1.8" fill="#e91e63"/>
+            <path d="M224,81 L237,62 L250,81 Z" fill="#80d8ff" stroke="#ffd54f" stroke-width="1.5"/>
+          </g>
+          <!-- Танцующая гостья справа с поднятыми руками -->
+          <g class="anim-float" style="animation-delay:0.5s;">
+            <path d="M310,186 L317,124 L339,124 L346,186 Z" fill="#ec407a"/>
+            <circle cx="328" cy="109" r="10.5" fill="#ffe0b2"/>
+            <path d="M339,128 L356,102" stroke="#ec407a" stroke-width="4.5" stroke-linecap="round"/>
+            <circle class="anim-staff" cx="360" cy="95" r="5.5" fill="#84ffff"/>
+          </g>
+        </svg>`;
+      }
+      // Панорамная сцена 'sleigh' (Русская тройка белых лошадей с санями в заснеженном лесу)
+      return `<svg viewBox="0 0 400 200" width="100%" height="100%">
+        <circle cx="45" cy="26" r="2" fill="#fff"/><circle cx="145" cy="18" r="2.2" fill="#ffd54f"/><circle cx="285" cy="24" r="1.8" fill="#84ffff"/><circle cx="360" cy="34" r="2" fill="#fff"/>
+        <polygon points="48,95 28,145 68,145" fill="#103766"/><polygon points="355,88 332,145 378,145" fill="#103766"/>
+        <path d="M0,162 Q110,142 230,158 T400,150 L400,200 L0,200 Z" fill="#e1f5fe"/>
+        <g transform="translate(55, 8) scale(2.3)" class="anim-float">${getCharacterPaths('sleigh')}</g>
+      </svg>`;
+    }
+    let simBaseRealMs = Date.now();
+    let simBaseVirtualMs = Date.now();
+    let simMultiplier = 1;
+    let currentMirrorScene = 'kids';
+
+    function getSimNow() {
+      return new Date(simBaseVirtualMs + (Date.now() - simBaseRealMs) * simMultiplier);
+    }
+
+    function setSimTime(isoString, multiplier = 1) {
+      simBaseRealMs = Date.now();
+      simBaseVirtualMs = isoString ? new Date(isoString).getTime() : Date.now();
+      simMultiplier = multiplier;
+    }
+
+    document.getElementById('toggle-tz-btn').addEventListener('click', () => {
+      document.getElementById('tz-panel').classList.toggle('open');
+      document.getElementById('toggle-tz-btn').classList.toggle('active');
+    });
+
+    const UST_LUGA = { name: "Зимняя резиденция: Усть-Луга", lat: 59.67, lng: 28.40, tz: 3 };
+
+    // Определяем текущий праздник из зимнего цикла (2026-2027 и последующие годы)
+    function getHolidayCycleState(nowMs) {
+      const msk = new Date(nowMs + 3 * 3600000);
+      const y = msk.getUTCFullYear();
+      const m = msk.getUTCMonth(); // 11 = дек, 0 = янв
+      const d = msk.getUTCDate();
+
+      // Базовый год новогоднего сезона (если декабрь -> y+1, если январь -> y)
+      const nyYear = (m === 11) ? (y + 1) : y;
+
+      // 3 события сезона (момент полуночи на 180° в.д. = 12:00 UTC накануне)
+      const events = new Array(
+        {
+          id: 'ny',
+          name: `Новый ${nyYear} год`,
+          genitive: `Нового ${nyYear} года`,
+          celebratedWord: `Новый год уже`,
+          waveStartUtc: Date.UTC(nyYear - 1, 11, 31, 12, 0, 0),
+          midnightUtc0: Date.UTC(nyYear, 0, 1, 0, 0, 0)
+        },
+        {
+          id: 'christmas',
+          name: 'Рождество',
+          genitive: 'Рождества',
+          celebratedWord: 'Рождество уже',
+          waveStartUtc: Date.UTC(nyYear, 0, 6, 12, 0, 0),
+          midnightUtc0: Date.UTC(nyYear, 0, 7, 0, 0, 0)
+        },
+        {
+          id: 'oldny',
+          name: 'Старый Новый год',
+          genitive: 'Старого Нового года',
+          celebratedWord: 'Старый Новый год уже',
+          waveStartUtc: Date.UTC(nyYear, 0, 13, 12, 0, 0),
+          midnightUtc0: Date.UTC(nyYear, 0, 14, 0, 0, 0)
+        }
+      );
+
+      // Границы прохождения волны по России: от 180° в.д. (waveStartUtc) до Калининграда ~19° в.д. (+10.75 ч)
+      const nyEndRussia = events[0].waveStartUtc + 11 * 3600000;
+      const xmasEndRussia = events[1].waveStartUtc + 11 * 3600000;
+      const oldNyEndRussia = events[2].waveStartUtc + 11 * 3600000;
+
+      // 1. Идёт волна Нового года или ещё декабрь до конца волны НГ
+      if (nowMs <= nyEndRussia) {
+        return { phase: nowMs >= events[0].waveStartUtc ? 'wave' : 'pre_ny', event: events[0], prevEvent: null };
+      }
+      // 2. После волны НГ до конца волны Рождества (1 янв 02:00 МСК — 7 янв 02:00 МСК)
+      if (nowMs <= xmasEndRussia) {
+        const isWave = nowMs >= events[1].waveStartUtc;
+        // Первые 24 часа после НГ показываем отсчёт прошедшего НГ в поясах, затем переключаем на ожидание Рождества
+        const showPrevPassed = (nowMs < events[0].waveStartUtc + 24 * 3600000);
+        return { phase: isWave ? 'wave' : 'hq_wait', event: events[1], prevEvent: showPrevPassed ? events[0] : null };
+      }
+      // 3. После волны Рождества до конца волны Старого НГ (7 янв 02:00 МСК — 14 янв 02:00 МСК)
+      if (nowMs <= oldNyEndRussia) {
+        const isWave = nowMs >= events[2].waveStartUtc;
+        const showPrevPassed = (nowMs < events[1].waveStartUtc + 24 * 3600000);
+        return { phase: isWave ? 'wave' : 'hq_wait', event: events[2], prevEvent: showPrevPassed ? events[1] : null };
+      }
+      // 4. После Старого Нового года (показываем прошедший Старый НГ, затем ждём следующий Новый год)
+      const nextNy = {
+        id: 'ny',
+        name: `Новый ${nyYear + 1} год`,
+        genitive: `Нового ${nyYear + 1} года`,
+        celebratedWord: `Новый год уже`,
+        waveStartUtc: Date.UTC(nyYear, 11, 31, 12, 0, 0),
+        midnightUtc0: Date.UTC(nyYear + 1, 0, 1, 0, 0, 0)
+      };
+      const showOldNyPassed = (nowMs < events[2].waveStartUtc + 72 * 3600000);
+      return { phase: 'hq_wait', event: nextNy, prevEvent: showOldNyPassed ? events[2] : null };
+    }
+
+    document.querySelectorAll('.btn[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.btn[data-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const m = btn.dataset.mode;
+        if (m === 'live') setSimTime(null, simMultiplier);
+        if (m === 'kamchatka') setSimTime('2026-12-31T11:58:30Z', simMultiplier);
+        if (m === 'moscow') setSimTime('2026-12-31T20:58:30Z', simMultiplier);
+        if (m === 'ustluga') setSimTime('2027-01-02T10:00:00Z', simMultiplier);
+        if (m === 'christmas') setSimTime('2027-01-06T20:58:30Z', simMultiplier);
+        if (m === 'oldny') setSimTime('2027-01-13T20:58:30Z', simMultiplier);
+        refreshTreesForCurrentView();
+      });
+    });
+
+    const speedBtn = document.getElementById('speed-btn');
+    const speeds = new Array(1, 60, 300, 1800);
+    let speedIdx = 0;
+    speedBtn.addEventListener('click', () => {
+      const cur = getSimNow().toISOString();
+      speedIdx = (speedIdx + 1) % speeds.length;
+      setSimTime(cur, speeds[speedIdx]);
+      speedBtn.textContent = `Скорость: ${speeds[speedIdx]}x`;
+    });
+
+    function getMidnightLongitude(nowMs) {
+      const st = getHolidayCycleState(nowMs);
+      return 180 - ((nowMs - st.event.waveStartUtc) / 3600000) * 15;
+    }
+
+    function getLocalHour(nowMs, tz) {
+      const d = new Date(nowMs + tz * 3600000);
+      return d.getUTCHours() + d.getUTCMinutes() / 60;
+    }
+
+    function formatTimezoneTimer(tz, nowMs) {
+      const st = getHolidayCycleState(nowMs);
+      const activeEv = (st.prevEvent && st.phase !== 'wave') ? st.prevEvent : st.event;
+      const targetMs = activeEv.midnightUtc0 - tz * 3600000;
+      const diffMs = targetMs - nowMs;
+      const pad = n => String(n).padStart(2, '0');
+      if (diffMs > 0) {
+        const s = Math.floor(diffMs / 1000);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        return {
+          done: false,
+          text: d > 0 ? `${d} дн. ${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`
+        };
+      } else {
+        const s = Math.floor(Math.abs(diffMs) / 1000);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        return {
+          done: true,
+          text: `${activeEv.celebratedWord} ${pad(d)} дн., ${pad(h)}.${pad(m)} ч`
+        };
+      }
+    }
+
+    function getWaveTimerForLng(lng, nowMs) {
+      const st = getHolidayCycleState(nowMs);
+      const activeEv = (st.prevEvent && st.phase !== 'wave') ? st.prevEvent : st.event;
+      const targetMs = activeEv.waveStartUtc + ((180 - lng) / 15) * 3600000;
+      const diffMs = targetMs - nowMs;
+      const pad = n => String(n).padStart(2, '0');
+      if (diffMs > 0) {
+        const s = Math.floor(diffMs / 1000);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        return {
+          arrived: false,
+          label: `До прихода волны ${activeEv.genitive}:`,
+          text: d > 0 ? `${d} дн. ${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`
+        };
+      } else {
+        const s = Math.floor(Math.abs(diffMs) / 1000);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        return {
+          arrived: true,
+          label: `Праздник в разгаре! (${activeEv.name}) 🎁`,
+          text: `${activeEv.celebratedWord} ${pad(d)} дней, ${pad(h)}.${pad(m)} часов`
+        };
+      }
+    }
+    function initTimezonePanel() {
+      const list = document.getElementById('tz-list');
+      list.innerHTML = RU_TIMEZONES.map(tz => `
+        <div class="tz-row" id="tz-row-${tz.id}" data-lng="${tz.lng}" data-lat="${tz.lat}" title="Нажмите, чтобы перейти в этот регион">
+          <div>
+            <div class="tz-name">${tz.name}</div>
+            <div class="tz-sub">${tz.cities}</div>
+          </div>
+          <div class="tz-timer" id="tz-val-${tz.id}">--:--:--</div>
+        </div>
+      `).join('');
+      list.querySelectorAll('.tz-row').forEach(row => {
+        row.addEventListener('click', () => {
+          map.flyTo({ center: new Array(parseFloat(row.dataset.lng), parseFloat(row.dataset.lat)), zoom: 5.5 });
+        });
+      });
+    }
+
+    function updateTimezonePanel(nowMs) {
+      const st = getHolidayCycleState(nowMs);
+      const activeEv = (st.prevEvent && st.phase !== 'wave') ? st.prevEvent : st.event;
+      const hdr = document.querySelector('.tz-header');
+      if (hdr) hdr.textContent = `🕒 ${activeEv.name} по поясам`;
+
+      RU_TIMEZONES.forEach(tz => {
+        const info = formatTimezoneTimer(tz.id, nowMs);
+        const row = document.getElementById(`tz-row-${tz.id}`);
+        const val = document.getElementById(`tz-val-${tz.id}`);
+        if (val) val.textContent = info.text;
+        if (row) row.classList.toggle('ny-done', info.done);
+      });
+    }
+
+    function buildWinterGridGeoJSON() {
+      const features = new Array();
+      for (let lng = 20; lng <= 180; lng += 15) {
+        features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: new Array(new Array(lng, 40), new Array(lng, 80)) } });
+      }
+      for (let lat = 45; lat <= 75; lat += 10) {
+        features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: new Array(new Array(18, lat), new Array(180, lat)) } });
+      }
+      return { type: 'FeatureCollection', features: features };
+    }
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: {
+        version: 8,
+        glyphs: "https://" + "demotiles.maplibre." + "org/font/{fontstack}/{range}.pbf",
+        sources: {
+          'winter-grid': { type: 'geojson', data: buildWinterGridGeoJSON() },
+          'russia-land': { type: 'geojson', data: { type: 'FeatureCollection', features: new Array() } }
+        },
+        layers: new Array(
+          { id: 'sky-bg', type: 'background', paint: { 'background-color': '#050d21' } },
+          { id: 'grid-lines', type: 'line', source: 'winter-grid', paint: { 'line-color': 'rgba(130, 210, 255, 0.12)', 'line-width': 1, 'line-dasharray': new Array(3, 3) } },
+          { id: 'russia-fill', type: 'fill', source: 'russia-land', paint: { 'fill-color': '#102854', 'fill-opacity': 0.92 } },
+          { id: 'russia-glow', type: 'line', source: 'russia-land', paint: { 'line-color': 'rgba(100, 181, 246, 0.35)', 'line-width': 6, 'line-blur': 4 } },
+          { id: 'russia-border', type: 'line', source: 'russia-land', paint: { 'line-color': '#64b5f6', 'line-width': 1.6 } }
+        )
+      },
+      center: new Array(92, 61),
+      zoom: 3.1,
+      minZoom: 2.4,
+      maxZoom: 12
+    });
+
+    let activePopup = null, activePopupData = null, blinkPhase = 0, santaMarker = null;
+    const allRussianPlaces = new Array();
+
+    KEY_CITIES.forEach(c => {
+      allRussianPlaces.push({ name: c.name, lat: c.lat, lng: c.lng, minZoom: 0, tz: c.tz, placeType: 'Город' });
+    });
+    allRussianPlaces.push({ name: "Резиденция: Усть-Луга", lat: UST_LUGA.lat, lng: UST_LUGA.lng, minZoom: 0, placeType: 'Зимняя штаб-квартира' });
+
+    function initSantaMarker() {
+      const el = document.createElement('div');
+      el.className = 'santa-marker';
+      el.id = 'santa-map-marker';
+      el.innerHTML = '<div class="santa-magic-ring"></div><div class="santa-magic-ring"></div><div class="santa-marker-art" id="santa-marker-core"></div>';
+      el.addEventListener('click', (e) => { e.stopPropagation(); openMagicMirror(); });
+      santaMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(new Array(UST_LUGA.lng, UST_LUGA.lat)).addTo(map);
+    }
+
+    function loadRussiaData() {
+      if (window.RU_BORDER_DATA) {
+        const src = map.getSource('russia-land');
+        if (src) src.setData(window.RU_BORDER_DATA);
+      }
+      if (window.RU_CITIES_DATA) {
+        const existing = new Set(KEY_CITIES.map(c => c.name));
+        window.RU_CITIES_DATA.forEach(item => {
+          if (!item.name || !item.coords || existing.has(item.name)) return;
+          const lat = parseFloat(item.coords.lat);
+          const lng = parseFloat(item.coords.lon);
+          if (isNaN(lat) || isNaN(lng)) return;
+          const pop = item.population || 0;
+          const minZoom = pop >= 1000000 ? 3.35 : (pop >= 500000 ? 3.8 : (pop >= 250000 ? 4.25 : (pop >= 100000 ? 4.75 : (pop >= 50000 ? 5.35 : (pop >= 25000 ? 5.95 : (pop >= 10000 ? 6.55 : 7.1))))));
+          const approxTz = Math.min(12, Math.max(2, Math.round(lng / 15) + 1));
+          allRussianPlaces.push({
+            name: item.name, lat: lat, lng: lng, minZoom: minZoom, tz: approxTz,
+            placeType: item.subject ? `Населённый пункт (${item.subject})` : 'Населённый пункт'
+          });
+        });
+        refreshTreesForCurrentView();
+      }
+    }
+
+        function refreshTreesForCurrentView() {
+      if (!map.isStyleLoaded()) return;
+      const zoom = map.getZoom();
+      const nowMs = getSimNow().getTime();
+      const st = getHolidayCycleState(nowMs);
+      const midnightLng = getMidnightLongitude(nowMs);
+      const hId = st.event.id; // 'ny' | 'christmas' | 'oldny'
+      const features = new Array();
+
+      allRussianPlaces.forEach(p => {
+        if (zoom < p.minZoom) return;
+        const arrived = (st.phase === 'wave') ? (p.lng >= midnightLng) : Boolean(st.prevEvent);
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: new Array(p.lng, p.lat) },
+          properties: {
+            name: p.name,
+            placeType: p.placeType,
+            lng: p.lng,
+            state: `tree-${hId}-${arrived ? 'ny' : 'wait'}`
+          }
+        });
+      });
+
+      const src = map.getSource('dynamic-trees');
+      if (src) src.setData({ type: 'FeatureCollection', features: features });
+      document.getElementById('zoom-hint').textContent = `Масштаб: ${zoom.toFixed(1)} • Ёлочек на карте России: ${features.length} (приближайте для увеличения)`;
+    }
+
+    let lastWaveCheck = 0;
+
+    map.on('load', () => {
+      new Array('ny', 'christmas', 'oldny').forEach(hId => {
+        map.addImage(`tree-${hId}-wait-0`, createTreeImage(hId, false, 0));
+        map.addImage(`tree-${hId}-wait-1`, createTreeImage(hId, false, 1));
+        map.addImage(`tree-${hId}-ny-0`, createTreeImage(hId, true, 0));
+        map.addImage(`tree-${hId}-ny-1`, createTreeImage(hId, true, 1));
+      });
+
+      map.addSource('ny-wave-source', { type: 'geojson', data: { type: 'FeatureCollection', features: new Array() } });
+      map.addLayer({
+        id: 'ny-wave-glow', type: 'fill', source: 'ny-wave-source',
+        paint: { 'fill-color': new Array('interpolate', new Array('linear'), new Array('get', 'band'), 0, 'rgba(77,208,225,0.34)', 1, 'rgba(129,212,250,0.20)', 2, 'rgba(179,136,255,0.12)') }
+      });
+      map.addLayer({
+        id: 'ny-wave-front', type: 'line', source: 'ny-wave-source', filter: new Array('==', new Array('get', 'band'), 0),
+        paint: { 'line-color': '#84ffff', 'line-width': 3.5, 'line-blur': 2 }
+      });
+
+      map.addSource('santa-shimmer', { type: 'geojson', data: { type: 'FeatureCollection', features: new Array() } });
+      map.addLayer({
+        id: 'santa-shimmer-halo', type: 'circle', source: 'santa-shimmer',
+        paint: { 'circle-radius': new Array('get', 'haloR'), 'circle-color': new Array('get', 'color'), 'circle-opacity': new Array('get', 'haloOp'), 'circle-blur': 0.8 }
+      });
+      map.addLayer({
+        id: 'santa-shimmer-core', type: 'circle', source: 'santa-shimmer',
+        paint: { 'circle-radius': new Array('get', 'coreR'), 'circle-color': '#ffffff', 'circle-opacity': new Array('get', 'coreOp') }
+      });
+
+      map.addSource('dynamic-trees', { type: 'geojson', data: { type: 'FeatureCollection', features: new Array() } });
+      map.addLayer({
+        id: 'dynamic-trees-layer', type: 'symbol', source: 'dynamic-trees',
+        layout: {
+          'icon-image': new Array('concat', new Array('get', 'state'), '-0'),
+          'icon-size': new Array('interpolate', new Array('linear'), new Array('zoom'), 3, 0.78, 6, 0.94, 10, 1.1),
+          'icon-allow-overlap': true,
+          'text-field': new Array('get', 'name'),
+          'text-font': new Array('Noto Sans Regular'),
+          'text-size': new Array('interpolate', new Array('linear'), new Array('zoom'), 3, 10.5, 7, 12, 10, 13.5),
+          'text-offset': new Array(0, 1.55),
+          'text-anchor': 'top',
+          'text-allow-overlap': false,
+          'text-padding': 5
+        },
+        paint: { 'text-color': '#ffffff', 'text-halo-color': '#050d21', 'text-halo-width': 1.8 }
+      });
+
+      map.on('click', 'dynamic-trees-layer', (e) => {
+        const feat = e.features[0];
+        if (!feat) return;
+        const coords = feat.geometry.coordinates.slice();
+        activePopupData = { name: feat.properties.name, placeType: feat.properties.placeType || 'Населённый пункт', lng: coords[0], lat: coords[1] };
+        activePopup = new maplibregl.Popup({ offset: 18 }).setLngLat(coords).setHTML(renderPopupHTML(activePopupData)).addTo(map);
+        activePopup.on('close', () => { activePopup = null; activePopupData = null; });
+      });
+      map.on('mouseenter', 'dynamic-trees-layer', () => map.getCanvas().style.cursor = 'pointer');
+      map.on('mouseleave', 'dynamic-trees-layer', () => map.getCanvas().style.cursor = '');
+      map.on('zoomend', refreshTreesForCurrentView);
+      map.on('moveend', updateWaveAndSanta);
+
+      initTimezonePanel();
+      initSantaMarker();
+      loadRussiaData();
+      loadRealWeather();
+      refreshTreesForCurrentView();
+    });
+
+    function renderPopupHTML(d) {
+      const t = getWaveTimerForLng(d.lng, getSimNow().getTime());
+      return `<div class="popup-type">${d.placeType}</div>
+        <div class="popup-city">🎄 ${d.name}</div>
+        <div class="popup-timer-box">
+          <div class="popup-timer-label">${t.label}</div>
+          <div class="popup-timer-val ${t.arrived ? 'celebrating' : ''}">${t.text}</div>
+        </div>
+        <div style="font-size:11px;color:#90caf9;">${t.arrived ? '✨ Волна праздника и подарков уже прошла здесь!' : '❄️ Дед Мороз в синей шубе и Снегурочка готовят праздник!'}</div>`;
+    }
+
+    function buildShimmerWave(lng1, lat1, lng2, lat2, nowMs) {
+      const pts = new Array();
+      const steps = 22;
+      for (let i = 0; i <= steps; i++) {
+        const ratio = i / steps;
+        const waveOffset = Math.sin(ratio * Math.PI * 3 - nowMs / 240) * 0.65 * Math.sin(ratio * Math.PI);
+        const lng = lng1 + (lng2 - lng1) * ratio;
+        const lat = lat1 + (lat2 - lat1) * ratio + waveOffset;
+        const pulse = 0.5 + 0.5 * Math.sin(nowMs / 180 + i * 0.9);
+        const fade = Math.sin(ratio * Math.PI * 0.85 + 0.15);
+        pts.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: new Array(lng, lat) },
+          properties: { haloR: 5 + pulse * 9 * fade, coreR: 1.5 + pulse * 2.5 * fade, haloOp: 0.25 + pulse * 0.55 * fade, coreOp: 0.4 + pulse * 0.6 * fade, color: i % 2 === 0 ? '#84ffff' : '#ffd54f' }
+        });
+      }
+      return pts;
+    }
+
+    
+
+    function updateWaveAndSanta() {
+      const now = getSimNow();
+      const nowMs = now.getTime();
+      const mskDate = new Date(nowMs + 3 * 3600000);
+      document.getElementById('sim-clock-display').textContent = `МСК: ${mskDate.toISOString().replace('T', ' ').slice(0, 19)}`;
+      updateTimezonePanel(nowMs);
+
+      const st = getHolidayCycleState(nowMs);
+      const midnightLng = getMidnightLongitude(nowMs);
+      const waveFeatures = new Array();
+
+      if (st.phase === 'wave' && midnightLng <= 185 && midnightLng >= 15) {
+        new Array({ band: 0, width: 3.5 }, { band: 1, width: 8.0 }, { band: 2, width: 14.0 }).forEach(({ band, width }) => {
+          const left = Math.max(18, midnightLng), right = Math.min(180, midnightLng + width);
+          if (right > left) {
+            const poly = new Array();
+            for (let lat = 40; lat <= 78; lat += 2) poly.push(new Array(left - Math.sin(((lat - 40) / 38) * Math.PI) * 1.8, lat));
+            for (let lat = 78; lat >= 40; lat -= 2) poly.push(new Array(right - Math.sin(((lat - 40) / 38) * Math.PI) * 1.8, lat));
+            poly.push(poly[0]);
+            waveFeatures.push({ type: 'Feature', properties: { band }, geometry: { type: 'Polygon', coordinates: new Array(poly) } });
+          }
+        });
+      }
+      const waveSrc = map.getSource('ny-wave-source');
+      if (waveSrc) waveSrc.setData({ type: 'FeatureCollection', features: waveFeatures });
+
+      const titleEl = document.getElementById('santa-action-title');
+      const descEl = document.getElementById('santa-action-desc');
+      const markerCore = document.getElementById('santa-marker-core');
+      let santaLng, santaLat, fromLng, fromLat;
+
+      if (st.phase === 'wave') {
+        currentMirrorScene = 'sleigh';
+        santaLng = Math.min(179, Math.max(20, midnightLng));
+        santaLat = 56 + Math.sin(santaLng * 0.18) * 5.5;
+        fromLng = Math.min(180, santaLng + 10);
+        fromLat = 56 + Math.sin(fromLng * 0.18) * 5.5;
+        const nearest = KEY_CITIES.reduce((b, c) => Math.abs(c.lng - santaLng) < Math.abs(b.lng - santaLng) ? c : b);
+        titleEl.textContent = `Русская тройка на волне: ${st.event.name}!`;
+        descEl.textContent = `Дед Мороз в синей шубе и Снегурочка на санях с тройкой лошадей накрывают меридиан ${santaLng.toFixed(1)}° в.д. (рядом: ${nearest.name}).`;
+        if (markerCore && markerCore.dataset.scene !== 'sleigh') { markerCore.innerHTML = getMapMarkerSVG('sleigh'); markerCore.dataset.scene = 'sleigh'; }
+      } else if (st.phase === 'hq_wait') {
+        currentMirrorScene = 'kids';
+        santaLng = UST_LUGA.lng;
+        santaLat = UST_LUGA.lat;
+        fromLng = UST_LUGA.lng;
+        fromLat = UST_LUGA.lat;
+        titleEl.textContent = `Зимняя резиденция: Усть-Луга • Ждём ${st.event.name}`;
+        descEl.textContent = `Дед Мороз в синей шубе и Снегурочка отдыхают в резиденции в Усть-Луге и готовят тройку лошадей к волне ${st.event.genitive}.`;
+        if (markerCore && markerCore.dataset.scene !== 'kids') { markerCore.innerHTML = getMapMarkerSVG('kids'); markerCore.dataset.scene = 'kids'; }
+      } else {
+        const zoom = map.getZoom();
+        const bounds = map.getBounds();
+
+        // Берём ВСЕ видимые ёлочки в текущем масштабе и окне карты
+        let pool = allRussianPlaces.filter(p => {
+          if (p.name.indexOf('Усть-Луга') !== -1) return false;
+          if (zoom < p.minZoom) return false;
+          if (bounds && zoom >= 3.4) {
+            return p.lng >= bounds.getWest() && p.lng <= bounds.getEast() && p.lat >= bounds.getSouth() && p.lat <= bounds.getNorth();
+          }
+          return true;
+        });
+
+        if (pool.length < 2) {
+          pool = allRussianPlaces.filter(p => zoom >= p.minZoom && p.name.indexOf('Усть-Луга') === -1);
+        }
+        if (pool.length < 2) pool = KEY_CITIES;
+
+        // Сортируем видимые населённые пункты для плавного облёта по региону
+        pool = pool.slice().sort((a, b) => (b.lng - a.lng) || (b.lat - a.lat));
+
+        const stepMs = zoom >= 6.0 ? 4500 : (zoom >= 4.2 ? 6500 : 9000);
+        const cycle = (nowMs / stepMs) % pool.length;
+        const idxA = Math.floor(cycle), idxB = (idxA + 1) % pool.length, t = cycle - idxA;
+        const cA = pool[idxA], cB = pool[idxB];
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+        fromLng = cA.lng; fromLat = cA.lat;
+        santaLng = cA.lng + (cB.lng - cA.lng) * ease;
+        santaLat = cA.lat + (cB.lat - cA.lat) * ease;
+
+        const targetCity = ease < 0.5 ? cA : cB;
+        const localH = getLocalHour(nowMs, targetCity.tz || 3);
+        const pad = n => String(Math.floor(n)).padStart(2, '0');
+        const timeStr = `${pad(localH)}:${pad((localH % 1) * 60)}`;
+
+        if (localH >= 9 && localH < 16) {
+          currentMirrorScene = 'kids';
+          titleEl.textContent = `Детский утренник: ${targetCity.name} (${timeStr})`;
+          descEl.textContent = `Добрый Дедушка Мороз в синей шубе и Снегурочка водят хоровод с детьми! Маршрут: ${cA.name} → ${cB.name}.`;
+          if (markerCore && markerCore.dataset.scene !== 'kids') { markerCore.innerHTML = getMapMarkerSVG('kids'); markerCore.dataset.scene = 'kids'; }
+        } else if (localH >= 16 && localH < 23) {
+          currentMirrorScene = 'party';
+          titleEl.textContent = `Новогодний вечер: ${targetCity.name} (${timeStr})`;
+          descEl.textContent = `Тусовочный синий Дед Мороз и Снегурочка зажигают на праздничном вечере! Маршрут: ${cA.name} → ${cB.name}.`;
+          if (markerCore && markerCore.dataset.scene !== 'party') { markerCore.innerHTML = getMapMarkerSVG('party'); markerCore.dataset.scene = 'party'; }
+        } else {
+          currentMirrorScene = 'sleigh';
+          titleEl.textContent = `Перелёт на русской тройке: ${cA.name} → ${cB.name}`;
+          descEl.textContent = `Дед Мороз в синей шубе и Снегурочка мчатся на санях с тройкой лошадей к утренним ёлкам.`;
+          if (markerCore && markerCore.dataset.scene !== 'sleigh') { markerCore.innerHTML = getMapMarkerSVG('sleigh'); markerCore.dataset.scene = 'sleigh'; }
+        }
+      }
+
+      if (santaMarker) santaMarker.setLngLat(new Array(santaLng, santaLat));
+      const shimmerSrc = map.getSource('santa-shimmer');
+      if (shimmerSrc) {
+        const shimmerPts = (st.phase === 'hq_wait') ? new Array() : buildShimmerWave(fromLng, fromLat, santaLng, santaLat, nowMs);
+        shimmerSrc.setData({ type: 'FeatureCollection', features: shimmerPts });
+      }
+
+      if (activePopup && activePopupData) activePopup.setHTML(renderPopupHTML(activePopupData));
+      if (document.getElementById('magic-modal').classList.contains('open')) {
+        if (lastRenderedScene !== currentMirrorScene) {
+          document.getElementById('magic-stage').innerHTML = getMirrorSVG(currentMirrorScene);
+          lastRenderedScene = currentMirrorScene;
+        }
+        document.getElementById('mirror-title').textContent = titleEl.textContent;
+        document.getElementById('mirror-desc').textContent = descEl.textContent;
+      }
+
+      if (st.phase === 'wave' && (nowMs - lastWaveCheck > 3000)) {
+        lastWaveCheck = nowMs;
+        refreshTreesForCurrentView();
+      }
+    }
+    async function loadRealWeather() {
+      try {
+        const lats = KEY_CITIES.map(c => c.lat).join(',');
+        const lngs = KEY_CITIES.map(c => c.lng).join(',');
+        const res = await fetch(`${WEATHER_API_BASE}?latitude=${lats}&longitude=${lngs}&current=temperature_2m,weather_code,wind_speed_10m`);
+        const data = await res.json();
+        (Array.isArray(data) ? data : new Array(data)).forEach((item, idx) => {
+          const city = KEY_CITIES[idx];
+          if (!city || !item.current) return;
+          const temp = Math.round(item.current.temperature_2m);
+          const code = item.current.weather_code, wind = item.current.wind_speed_10m;
+          let icon = '❄️', label = '';
+          if (wind >= 35 || (code >= 71 && wind >= 25)) { icon = '🌬️❄️'; label = ' метель'; }
+          else if (code >= 71 && code <= 86) { icon = '🌨️'; label = ' снег'; }
+          const el = document.createElement('div');
+          el.className = 'ice-weather-badge';
+          el.textContent = `${icon} ${temp > 0 ? '+' + temp : temp}°C${label}`;
+          new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(new Array(city.lng, city.lat)).addTo(map);
+        });
+      } catch (e) {}
+    }
+
+    const snowCanvas = document.getElementById('snow-canvas'), sCtx = snowCanvas.getContext('2d');
+    const resizeSnow = () => { snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; };
+    window.addEventListener('resize', resizeSnow); resizeSnow();
+    const flakes = Array.from({ length: 160 }, () => ({ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, r: Math.random() * 2.6 + 0.8, speedY: Math.random() * 1.1 + 0.4, phase: Math.random() * Math.PI * 2 }));
+    function animateSnow(t) {
+      sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      const wave = Math.sin(t / 3500), blizzard = wave > 0.75 ? (wave - 0.75) * 4 : 0;
+      sCtx.fillStyle = 'rgba(235, 248, 255, 0.85)';
+      flakes.forEach(f => {
+        f.phase += 0.02 + blizzard * 0.05;
+        f.x += Math.sin(f.phase) * (0.6 + blizzard * 4.5) - blizzard * 3.5;
+        f.y += f.speedY + Math.cos(f.phase) * blizzard * 1.8;
+        if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
+        if (f.x < 0) f.x = snowCanvas.width;
+        if (f.x > snowCanvas.width) f.x = 0;
+        sCtx.beginPath(); sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2); sCtx.fill();
+      });
+      requestAnimationFrame(animateSnow);
+    }
+    requestAnimationFrame(animateSnow);
+
+    const modal = document.getElementById('magic-modal');
+    let lastRenderedScene = '';
+    function openMagicMirror() {
+      if (lastRenderedScene !== currentMirrorScene) {
+        document.getElementById('magic-stage').innerHTML = getMirrorSVG(currentMirrorScene);
+        lastRenderedScene = currentMirrorScene;
+      }
+      document.getElementById('mirror-title').textContent = document.getElementById('santa-action-title').textContent;
+      document.getElementById('mirror-desc').textContent = document.getElementById('santa-action-desc').textContent;
+      modal.classList.add('open');
+    }
+    document.getElementById('open-mirror-btn').addEventListener('click', openMagicMirror);
+    document.getElementById('close-mirror-btn').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+
+    setInterval(updateWaveAndSanta, 60);
+    setInterval(() => {
+      blinkPhase = 1 - blinkPhase;
+      if (map.isStyleLoaded() && map.getLayer('dynamic-trees-layer')) {
+        map.setLayoutProperty('dynamic-trees-layer', 'icon-image', new Array('concat', new Array('get', 'state'), '-', String(blinkPhase)));
+      }
+    }, 700);
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
