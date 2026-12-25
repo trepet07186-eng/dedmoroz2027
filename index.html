@@ -128,6 +128,19 @@
     @keyframes staffGlow { 0%, 100% { opacity: 0.6; r: 8; } 50% { opacity: 1; r: 13; } }
     .anim-float { animation: floatSlow 3s ease-in-out infinite; }
     .anim-staff { animation: staffGlow 1.6s ease-in-out infinite; }
+      .tree-label {
+      position: absolute;
+      transform: translate(-50%, 16px);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 1px 3px #040a18, 0 0 6px #040a18, 1px 0 2px #040a18, -1px 0 2px #040a18;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tree-label:hover { color: #ffd54f; }
   </style>
 </head>
 <body>
@@ -582,7 +595,7 @@
     const speedBtn = document.getElementById('speed-btn');
     const speeds = new Array(1, 60, 300, 1800);
     let speedIdx = 0;
-    speedBtn.addEventListener('click', () => {
+    if (speedBtn) speedBtn.addEventListener('click', () => {
       const cur = getSimNow().toISOString();
       speedIdx = (speedIdx + 1) % speeds.length;
       setSimTime(cur, speeds[speedIdx]);
@@ -764,7 +777,56 @@
       }
     }
 
-        function refreshTreesForCurrentView() {
+        let treeLabelsContainer = null;
+    function syncTreeLabels() {
+      if (!map || !map.isStyleLoaded()) return;
+      if (!treeLabelsContainer) {
+        treeLabelsContainer = document.createElement('div');
+        treeLabelsContainer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3;';
+        map.getCanvasContainer().appendChild(treeLabelsContainer);
+      }
+      const zoom = map.getZoom();
+      const b = map.getBounds();
+      const w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth();
+      const occupied = new Array();
+      const frag = document.createDocumentFragment();
+
+      // Сортируем по важности (minZoom меньше -> город крупнее), чтобы подписи не наезжали друг на друга
+      const visible = allRussianPlaces
+        .filter(p => zoom >= p.minZoom && p.lng >= w && p.lng <= e && p.lat >= s && p.lat <= n)
+        .sort((a, b) => a.minZoom - b.minZoom);
+
+      for (let i = 0; i < visible.length; i++) {
+        const p = visible[i];
+        const pt = map.project(new Array(p.lng, p.lat));
+        const halfW = p.name.length * 3.6 + 8;
+        const box = new Array(pt.x - halfW, pt.y + 12, pt.x + halfW, pt.y + 28);
+        let overlap = false;
+        for (let j = 0; j < occupied.length; j++) {
+          const o = occupied[j];
+          if (!(box[2] < o[0] || box[0] > o[2] || box[3] < o[1] || box[1] > o[3])) { overlap = true; break; }
+        }
+        if (overlap) continue;
+        occupied.push(box);
+
+        const lbl = document.createElement('div');
+        lbl.className = 'tree-label';
+        lbl.style.left = Math.round(pt.x) + 'px';
+        lbl.style.top = Math.round(pt.y) + 'px';
+        lbl.textContent = p.name;
+        lbl.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          activePopupData = { name: p.name, placeType: p.placeType || 'Населённый пункт', lng: p.lng, lat: p.lat };
+          if (activePopup) activePopup.remove();
+          activePopup = new maplibregl.Popup({ offset: 18 }).setLngLat(new Array(p.lng, p.lat)).setHTML(renderPopupHTML(activePopupData)).addTo(map);
+          activePopup.on('close', () => { activePopup = null; activePopupData = null; });
+        });
+        frag.appendChild(lbl);
+      }
+      treeLabelsContainer.innerHTML = '';
+      treeLabelsContainer.appendChild(frag);
+    }
+    function refreshTreesForCurrentView() {
       if (!map.isStyleLoaded()) return;
       const zoom = map.getZoom();
       const nowMs = getSimNow().getTime();
@@ -791,6 +853,7 @@
       const src = map.getSource('dynamic-trees');
       if (src) src.setData({ type: 'FeatureCollection', features: features });
       document.getElementById('zoom-hint').textContent = `Масштаб: ${zoom.toFixed(1)} • Ёлочек на карте России: ${features.length} (приближайте для увеличения)`;
+      syncTreeLabels();
     }
 
     let lastWaveCheck = 0;
@@ -829,16 +892,8 @@
         layout: {
           'icon-image': new Array('concat', new Array('get', 'state'), '-0'),
           'icon-size': new Array('interpolate', new Array('linear'), new Array('zoom'), 3, 0.78, 6, 0.94, 10, 1.1),
-          'icon-allow-overlap': true,
-          'text-field': new Array('get', 'name'),
-          'text-font': new Array('Open Sans Regular'),
-          'text-size': new Array('interpolate', new Array('linear'), new Array('zoom'), 3, 10.5, 7, 12, 10, 13.5),
-          'text-offset': new Array(0, 1.55),
-          'text-anchor': 'top',
-          'text-allow-overlap': false,
-          'text-padding': 5
-        },
-        paint: { 'text-color': '#ffffff', 'text-halo-color': '#050d21', 'text-halo-width': 1.8 }
+          'icon-allow-overlap': true
+        }
       });
 
       map.on('click', 'dynamic-trees-layer', (e) => {
@@ -852,7 +907,8 @@
       map.on('mouseenter', 'dynamic-trees-layer', () => map.getCanvas().style.cursor = 'pointer');
       map.on('mouseleave', 'dynamic-trees-layer', () => map.getCanvas().style.cursor = '');
       map.on('zoomend', refreshTreesForCurrentView);
-      map.on('moveend', updateWaveAndSanta);
+      map.on('moveend', () => { updateWaveAndSanta(); syncTreeLabels(); });
+      map.on('move', syncTreeLabels);
 
       initTimezonePanel();
       initSantaMarker();
@@ -897,7 +953,7 @@
       const now = getSimNow();
       const nowMs = now.getTime();
       const mskDate = new Date(nowMs + 3 * 3600000);
-      document.getElementById('sim-clock-display').textContent = `МСК: ${mskDate.toISOString().replace('T', ' ').slice(0, 19)}`;
+      const simClockEl = document.getElementById('sim-clock-display'); if (simClockEl) simClockEl.textContent = `МСК: ${mskDate.toISOString().replace('T', ' ').slice(0, 19)}`;
       updateTimezonePanel(nowMs);
 
       const st = getHolidayCycleState(nowMs);
@@ -1095,6 +1151,8 @@
   </script>
 </body>
 </html>
+
+
 
 
 
