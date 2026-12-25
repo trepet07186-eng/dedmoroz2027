@@ -890,7 +890,7 @@
           const lng = parseFloat(item.coords.lon);
           if (isNaN(lat) || isNaN(lng)) return;
           const pop = item.population || 0;
-          const approxTz = Math.min(12, Math.max(2, Math.round(lng / 15) + 1));
+          const approxTz = lng >= 154 ? 12 : (lng >= 141 ? 11 : (lng >= 130 ? 10 : Math.min(9, Math.max(2, Math.round(lng / 15) + 1))));
           allRussianPlaces.push({
             name: item.name, lat: lat, lng: lng, pop: pop, tz: approxTz, minZoom: 99,
             placeType: item.subject ? `Населённый пункт (${item.subject})` : 'Населённый пункт'
@@ -1423,7 +1423,7 @@
           return h >= 9 && h < 22.5;
         });
 
-        if (activeInRoute.length < 3) {
+        if (activeInRoute.length === 0) {
           currentMirrorScene = 'night_prep';
           titleEl.textContent = "Ночная мастерская • Великий Устюг";
           descEl.textContent = "Глухой ночью Дед Мороз и Снегурочка в Великом Устюге читают письма детей и упаковывают подарки к утренним ёлкам.";
@@ -1591,6 +1591,7 @@
   </script>
 </body>
 </html>
+
 
 
 
