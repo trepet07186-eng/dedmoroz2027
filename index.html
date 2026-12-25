@@ -1422,16 +1422,23 @@
           const h = getLocalHour(nowMs, p.tz || 3);
           return h >= 9 && h < 22.5;
         });
+        // Вылет начинается, когда в первом поясе (Камчатка) наступит 10:00 (а во втором поясе уже 09:00)
+        const hasMorningStarted = activeInRoute.some(p => getLocalHour(nowMs, p.tz || 3) >= 10);
 
-        if (activeInRoute.length === 0) {
+        if (activeInRoute.length === 0 || !hasMorningStarted) {
           currentMirrorScene = 'night_prep';
           titleEl.textContent = "Ночная мастерская • Великий Устюг";
-          descEl.textContent = "Глухой ночью Дед Мороз и Снегурочка в Великом Устюге читают письма детей и упаковывают подарки к утренним ёлкам.";
+          descEl.textContent = "Ночью Дед Мороз и Снегурочка в Великом Устюге читают письма детей и готовят подарки к утренникам (старт в 10:00 по Камчатке).";
           if (markerCore && markerCore.dataset.scene !== 'kids') { markerCore.innerHTML = getMapMarkerSVG('kids'); markerCore.dataset.scene = 'kids'; }
         } else {
+
           const pool = activeInRoute;
-          const STEP_MS = 45000;
-          const FLY_RATIO = 12 / 45;
+          // Адаптивное время: 20 сек перелёт + от 2 минут (120 сек) до 3 минут (180 сек) на празднике, если точек мало
+          const staySec = pool.length <= 12 ? 180 : (pool.length <= 40 ? 150 : 120);
+          const flySec = 20;
+          const STEP_MS = (staySec + flySec) * 1000;
+          const FLY_RATIO = flySec / (staySec + flySec);
+
           const totalSteps = Math.floor(nowMs / STEP_MS);
           const phase = (nowMs % STEP_MS) / STEP_MS;
 
@@ -1591,6 +1598,9 @@
   </script>
 </body>
 </html>
+
+
+
 
 
 
