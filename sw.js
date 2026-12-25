@@ -1,5 +1,5 @@
-﻿const CACHE_NAME = 'dedmoroz2027-v3';
-const ASSETS = ['./', './index.html', './russia-data.js', './maplibre-gl.js', './maplibre-gl.css', './manifest.json', './icon-192.png', './icon-512.png'];
+﻿const CACHE_NAME = 'dedmoroz2027-v4';
+const ASSETS = ['./', './index.html', './russia-data.js', './maplibre-gl.js', './maplibre-gl.css', './manifest.json', './icon-192.png', './icon-512.png', './ny1.mp3', './ny2.mp3', './xmas1.mp3'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -15,5 +15,6 @@ self.addEventListener('fetch', (e) => {
     caches.match(e.request).then((cached) => cached || fetch(e.request).catch(() => caches.match('./index.html')))
   );
 });
+
 
 
