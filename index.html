@@ -1279,6 +1279,7 @@
     // Умный музыкальный плеер под сценарий праздника
     let isMusicEnabled = false;
     let currentPlayingFile = '';
+    let pendingTrackFile = '';
     const bgAudio = new Audio();
     bgAudio.loop = true;
     bgAudio.volume = 0.55;
@@ -1293,11 +1294,12 @@
 
     function switchTrackSmoothly(targetFile) {
       if (!isMusicEnabled) return;
-      if (currentPlayingFile === targetFile && !bgAudio.paused) return;
+      if ((currentPlayingFile === targetFile && !bgAudio.paused) || pendingTrackFile === targetFile) return;
 
+      pendingTrackFile = targetFile;
       clearInterval(fadeTimer);
       if (!currentPlayingFile || bgAudio.paused) {
-        currentPlayingFile = targetFile;
+        currentPlayingFile = targetFile; pendingTrackFile = '';
         bgAudio.src = targetFile;
         bgAudio.volume = 0;
         bgAudio.play().then(() => {
@@ -1318,8 +1320,8 @@
           bgAudio.volume = Math.max(0, bgAudio.volume - 0.06);
         } else {
           clearInterval(fadeTimer);
-          bgAudio.pause();
-          currentPlayingFile = targetFile;
+          bgAudio.pause(); pendingTrackFile = '';
+          currentPlayingFile = targetFile; pendingTrackFile = '';
           bgAudio.src = targetFile;
           bgAudio.volume = 0;
           bgAudio.play().then(() => {
@@ -1346,7 +1348,7 @@
           switchTrackSmoothly(getDesiredTrack(currentMirrorScene, st.phase));
         } else {
           clearInterval(fadeTimer);
-          bgAudio.pause();
+          bgAudio.pause(); pendingTrackFile = '';
         }
       });
     }
@@ -1598,6 +1600,7 @@
   </script>
 </body>
 </html>
+
 
 
 
